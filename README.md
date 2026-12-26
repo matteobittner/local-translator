@@ -5,19 +5,24 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet. On Android, the
 4B model runs in the app itself.
 
-**[⬇ Download for Mac or Windows](https://matteo-bittner.gitlab.io/local-translator/)**
+### ⬇ [Download for Mac](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.dmg)
+
+### ⬇ [Download for Windows](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe)
+
+The download starts right away. Then follow the few steps for [Mac](#mac-apple-chip-macos-13-or-later)
+or [Windows](#windows-10-22h2-or-later).
 
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
 
 ## Install
 
-Click **[Download](https://matteo-bittner.gitlab.io/local-translator/)** and open the file.
-You need about 15 GB of free disk space. No terminal, no account.
+Download the file above and open it. You need about 15 GB of free disk space. No terminal, no account.
 
 ### Mac (Apple chip, macOS 13 or later)
 
 1. Open `LocalTranslator.dmg` and drag **Local Translator** onto **Applications**.
+   Do not open it in that window.
 2. Open Local Translator from your Applications folder. macOS blocks it the first
    time, because the app is not signed with a paid Apple account. Click **Done**.
 3. Open **System Settings > Privacy & Security**, scroll down and click
