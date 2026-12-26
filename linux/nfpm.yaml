@@ -1,4 +1,5 @@
 # The .deb and .rpm packages, built by `./release.sh linux` with https://nfpm.goreleaser.com
+# The files under "contents" lie in the temporary folder of release.sh.
 name: local-translator
 arch: amd64
 version: "1.1"
@@ -14,6 +15,6 @@ overrides:
   rpm:
     recommends: [gnome-shell, ollama] # Debian and Ubuntu have no package for Ollama
 contents:
-  - { src: "${FILES}/local-translator", dst: /usr/bin/local-translator }
-  - { src: "${FILES}/extension", dst: "/usr/share/gnome-shell/extensions/local-translator@local", type: tree }
-  - { src: "${FILES}/doc", dst: /usr/share/doc/local-translator, type: tree }
+  - { src: "local-translator", dst: /usr/bin/local-translator }
+  - { src: "extension", dst: "/usr/share/gnome-shell/extensions/local-translator@local", type: tree }
+  - { src: "doc", dst: /usr/share/doc/local-translator, type: tree }

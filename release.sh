@@ -46,7 +46,7 @@ run_linux() {
   cp -R gnome/local-translator@local "$work/linux/extension"
   glib-compile-schemas --strict "$work/linux/extension/schemas"
   for format in deb rpm; do
-    FILES="$work/linux" nfpm package --config linux/nfpm.yaml --packager $format --target "dist/LocalTranslator.$format"
+    (cd "$work/linux" && nfpm package --config "$OLDPWD/linux/nfpm.yaml" --packager $format --target "$OLDPWD/dist/LocalTranslator.$format")
   done
 }
 

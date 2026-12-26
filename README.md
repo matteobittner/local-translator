@@ -22,7 +22,8 @@ Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 
 ## Install
 
-Download the file above and open it. A computer needs about 15 GB of free disk space. No terminal, no account.
+Download the file above and open it. A computer needs about 15 GB of free disk
+space. No account and, except on Linux, no terminal.
 
 ### Mac (Apple chip, macOS 13 or later)
 
