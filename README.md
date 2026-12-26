@@ -31,9 +31,13 @@ space. No account and, except on Linux, no terminal.
    signed with a paid Apple account. Click **Done**, not "Move to Trash".
 2. Open **System Settings > Privacy & Security**, scroll down and click
    **Open Anyway**.
-3. Click **Continue** and **Install**. The app is then in your Applications folder
-   and starts by itself.
+3. Click **Continue** and **Install** and enter the password of your Mac. The app is
+   then in your Applications folder and starts by itself.
 4. A small window guides you through the rest.
+
+After an update, macOS forgets the permission to read selected text. Under **Privacy
+& Security > Accessibility**, remove Local Translator with the minus button and add
+it again.
 
 ### Windows (10 22H2 or later)
 
@@ -46,13 +50,14 @@ space. No account and, except on Linux, no terminal.
 
 For Debian 13, Ubuntu 26.04 and Fedora 44 or later, on a PC with an Intel or AMD
 processor. Older versions have a GNOME before 48; there, only the command
-`local-translator` works. In a terminal, in the folder with the download:
+`local-translator` works. Open the app **Terminal** and type `cd ~/Downloads`. Then:
 
 1. Install the package, and Ollama with it:
-   - Debian and Ubuntu: `sudo apt install ./LocalTranslator.deb`, then
+   - Debian and Ubuntu: `sudo apt install ./LocalTranslator.deb curl`, then
      [install Ollama](https://ollama.com/download/linux).
    - Fedora: `sudo dnf install ./LocalTranslator.rpm ollama`, then
-     `sudo systemctl enable --now ollama`.
+     `sudo systemctl enable --now ollama`. If step 2 fails, Fedora's Ollama is too
+     old; [install it from its website](https://ollama.com/download/linux) instead.
 2. Download the model (3.3 GB): `local-translator setup`
 3. Log out and back in, so that GNOME finds the extension. Then turn it on:
    `gnome-extensions enable local-translator@local`
@@ -169,7 +174,7 @@ everything else, `nix develop` provides the tools.
 GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
 commands for every push, and a tag such as `v1.1` publishes a release on each.
 GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so add
-the file there with `glab release upload v1.1 LocalTranslator.pkg`, or set the CI
+the file there with `glab release upload v1.1 LocalTranslator.pkg --use-package-registry`, or set the CI
 variable `MAC_RUNNER` to the tag of a Mac runner.
 
 `./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android
