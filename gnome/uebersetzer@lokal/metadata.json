@@ -1,7 +1,0 @@
-{
-  "uuid": "uebersetzer@lokal",
-  "name": "Lokaler Übersetzer",
-  "description": "Übersetzt markierten Text lokal auf diesem Computer.",
-  "shell-version": ["48", "49", "50", "51"],
-  "settings-schema": "org.gnome.shell.extensions.uebersetzer"
-}

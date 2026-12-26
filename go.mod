@@ -1,4 +1,4 @@
-module uebersetzer
+module local-translator
 
 go 1.24
 

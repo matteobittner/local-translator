@@ -1,25 +1,25 @@
 #!/bin/bash
-# Baut Uebersetzer.app und legt sie nach ~/Applications.
+# Baut Local Translator.app und legt sie nach ~/Applications.
 # Braucht die Xcode Command Line Tools (xcode-select --install).
 set -euo pipefail
 cd "$(dirname "$0")"
-app=build/Uebersetzer.app
+app="build/Local Translator.app"
 rm -rf build
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 
-if [ -x ../dist/uebersetzer-darwin-arm64 ] && [ "$(uname -m)" = arm64 ]; then
-  cp ../dist/uebersetzer-darwin-arm64 "$app/Contents/Resources/uebersetzer"
+if [ -x ../dist/local-translator-darwin-arm64 ] && [ "$(uname -m)" = arm64 ]; then
+  cp ../dist/local-translator-darwin-arm64 "$app/Contents/Resources/local-translator"
 else
-  (cd .. && go build -trimpath -ldflags='-s -w' -o "macos/$app/Contents/Resources/uebersetzer" .)
+  (cd .. && go build -trimpath -ldflags='-s -w' -o "macos/$app/Contents/Resources/local-translator" .)
 fi
 
 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" \
-  Sources/*.swift -o "$app/Contents/MacOS/Uebersetzer"
-codesign --force --sign - "$app/Contents/Resources/uebersetzer"
+  Sources/*.swift -o "$app/Contents/MacOS/LocalTranslator"
+codesign --force --sign - "$app/Contents/Resources/local-translator"
 codesign --force --sign - "$app"
 
 mkdir -p "$HOME/Applications"
-rm -rf "$HOME/Applications/Uebersetzer.app"
+rm -rf "$HOME/Applications/Local Translator.app"
 cp -R "$app" "$HOME/Applications/"
-echo "Fertig: ~/Applications/Uebersetzer.app"
+echo "Fertig: ~/Applications/Local Translator.app"
