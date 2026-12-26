@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.local-translator" path="/org/gnome/shell/extensions/local-translator/">
+    <key name="show-button" type="b">
+      <default>true</default>
+      <summary>Show a button next to selected text</summary>
+    </key>
+    <key name="target" type="s">
+      <default>'de'</default>
+      <summary>Target language</summary>
+    </key>
+    <key name="alternative" type="s">
+      <default>'en'</default>
+      <summary>Target language for text that is already in the target language</summary>
+    </key>
+    <key name="model" type="s">
+      <default>''</default>
+      <summary>Translation model; empty: LOCAL_TRANSLATOR_MODEL or translategemma:4b</summary>
+    </key>
+    <key name="shortcut" type="as">
+      <default><![CDATA[['<Super>t']]]></default>
+      <summary>Shortcut that translates the selection</summary>
+    </key>
+    <key name="command" type="s">
+      <default>'local-translator'</default>
+      <summary>Path of the translation program</summary>
+    </key>
+  </schema>
+</schemalist>

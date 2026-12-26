@@ -1,5 +1,5 @@
-// Command uebersetzer translates text with a local model. The macOS app and
-// the GNOME extension both run it and read its JSON lines.
+// Command local-translator translates text with a local model. The macOS app, the
+// Windows app and the GNOME extension all run it and read its JSON lines.
 package main
 
 import (
@@ -13,18 +13,23 @@ import (
 	"strings"
 	"syscall"
 
-	"uebersetzer/internal/core"
+	"local-translator/internal/core"
 )
 
-const usage = `uebersetzer – lokaler Übersetzer
+const usage = `local-translator – translates text locally
 
-  uebersetzer translate [--from auto] [--to de] [--alt en] [--json]
-        übersetzt den Text von der Standardeingabe
-  uebersetzer languages    zeigt alle Sprachen als JSON
-  uebersetzer check        prüft, ob Ollama und das Modell bereit sind
-  uebersetzer setup        lädt das Übersetzungsmodell herunter (Mac: rund 8,1 GB, Linux: rund 3,3 GB)
+  local-translator translate [--from auto] [--to de] [--alt en] [--model M] [--json]
+        translates the text from standard input
+  local-translator languages    prints all languages as JSON
+  local-translator check [--model M]
+        checks that Ollama and the model are ready
+  local-translator setup [--model M]
+        downloads the model
 
-Umgebung: UEBERSETZER_HOST, UEBERSETZER_MODEL
+Models: translategemma:4b (faster, about 3.3 GB; default on Linux and Windows)
+        translategemma:12b (more accurate, about 8.1 GB; default on the Mac)
+
+Environment: LOCAL_TRANSLATOR_HOST, LOCAL_TRANSLATOR_MODEL
 `
 
 type event struct {
@@ -43,21 +48,25 @@ func main() {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
-	engine := core.NewEngine(os.Getenv("UEBERSETZER_HOST"), os.Getenv("UEBERSETZER_MODEL"))
+	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
+	model := fs.String("model", os.Getenv("LOCAL_TRANSLATOR_MODEL"), "model")
+	newEngine := func() *core.Engine { return core.NewEngine(os.Getenv("LOCAL_TRANSLATOR_HOST"), *model) }
 	var err error
 	switch os.Args[1] {
 	case "translate":
-		os.Exit(translate(ctx, engine, os.Args[2:]))
+		os.Exit(translate(ctx, fs, newEngine))
 	case "languages":
 		err = json.NewEncoder(os.Stdout).Encode(core.Languages)
 	case "check":
-		if err = engine.Check(ctx); err == nil {
-			fmt.Println("Alles bereit.")
+		fs.Parse(os.Args[2:])
+		if err = newEngine().Check(ctx); err == nil {
+			fmt.Println("Everything is ready.")
 		}
 	case "setup":
-		err = engine.Pull(ctx, func(status string, percent int) {
+		fs.Parse(os.Args[2:])
+		err = newEngine().Pull(ctx, func(status string, percent int) {
 			if percent >= 0 {
-				fmt.Printf("\r\033[KModell wird geladen: %d %%", percent)
+				fmt.Printf("\r\033[KDownloading model: %d %%", percent)
 			} else {
 				fmt.Printf("\r\033[K%s", status)
 			}
@@ -73,13 +82,12 @@ func main() {
 	}
 }
 
-func translate(ctx context.Context, engine *core.Engine, args []string) int {
-	fs := flag.NewFlagSet("translate", flag.ExitOnError)
-	from := fs.String("from", "auto", "Ausgangssprache oder auto")
-	to := fs.String("to", "de", "Zielsprache")
-	alt := fs.String("alt", "en", "Zielsprache, wenn der Text schon in --to verfasst ist")
+func translate(ctx context.Context, fs *flag.FlagSet, newEngine func() *core.Engine) int {
+	from := fs.String("from", "auto", "source language or auto")
+	to := fs.String("to", "de", "target language")
+	alt := fs.String("alt", "en", "target language if the text is already in --to")
 	asJSON := fs.Bool("json", false, "Ereignisse als JSON-Zeilen ausgeben")
-	fs.Parse(args)
+	fs.Parse(os.Args[2:])
 
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
@@ -108,7 +116,7 @@ func translate(ctx context.Context, engine *core.Engine, args []string) int {
 	if *asJSON {
 		enc.Encode(event{Type: "start", From: src.Code, To: dst.Code})
 	}
-	err = engine.Translate(ctx, src, dst, text, func(s string) {
+	err = newEngine().Translate(ctx, src, dst, text, func(s string) {
 		if *asJSON {
 			enc.Encode(event{Type: "delta", Text: s})
 		} else {
@@ -130,7 +138,7 @@ func translate(ctx context.Context, engine *core.Engine, args []string) int {
 // goes into the alternative one instead.
 func resolve(from, to, alt, text string) (src, dst core.Language, err error) {
 	unknown := func(code string) error {
-		return &core.Error{Code: "language", Message: "Unbekannte Sprache: " + code}
+		return &core.Error{Code: "language", Message: "Unknown language: " + code}
 	}
 	var ok bool
 	if dst, ok = core.Find(to); !ok {
@@ -138,7 +146,7 @@ func resolve(from, to, alt, text string) (src, dst core.Language, err error) {
 	}
 	if from == "auto" {
 		if src, ok = core.Detect(text); !ok {
-			return src, dst, &core.Error{Code: "undetected", Message: "Die Sprache wurde nicht erkannt. Bitte oben auswählen."}
+			return src, dst, &core.Error{Code: "undetected", Message: "The language was not recognised. Please choose it above."}
 		}
 	} else if src, ok = core.Find(from); !ok {
 		return src, dst, unknown(from)
@@ -150,7 +158,7 @@ func resolve(from, to, alt, text string) (src, dst core.Language, err error) {
 		return src, dst, unknown(alt)
 	}
 	if src.Code == dst.Code {
-		return src, dst, &core.Error{Code: "same_language", Message: "Der Text ist schon auf " + src.Name + "."}
+		return src, dst, &core.Error{Code: "same_language", Message: "The text is already in " + src.Name + "."}
 	}
 	return src, dst, nil
 }

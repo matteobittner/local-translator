@@ -14,10 +14,10 @@ struct Event: Decodable {
     var message: String?
 }
 
-/// Runs the shared `uebersetzer` program that ships inside the app.
+/// Runs the shared `local-translator` program that ships inside the app.
 enum Core {
-    static let program = Bundle.main.url(forResource: "uebersetzer", withExtension: nil)
-        ?? URL(fileURLWithPath: "/usr/local/bin/uebersetzer")
+    static let program = Bundle.main.url(forResource: "local-translator", withExtension: nil)
+        ?? URL(fileURLWithPath: "/usr/local/bin/local-translator")
 
     static let languages: [Language] = {
         let process = Process()
@@ -41,11 +41,11 @@ final class Translation {
     private var buffer = Data()
     private var cancelled = false
 
-    func start(text: String, from: String, to: String, alternative: String,
+    func start(text: String, from: String, to: String, alternative: String, model: String,
                onEvent: @escaping (Event) -> Void) {
         let input = Pipe(), output = Pipe()
         process.executableURL = Core.program
-        process.arguments = ["translate", "--json", "--from", from, "--to", to, "--alt", alternative]
+        process.arguments = ["translate", "--json", "--from", from, "--to", to, "--alt", alternative, "--model", model]
         process.standardInput = input
         process.standardOutput = output
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -57,7 +57,7 @@ final class Translation {
             try process.run()
         } catch {
             output.fileHandleForReading.readabilityHandler = nil
-            onEvent(Event(type: "error", message: "Das Übersetzungsprogramm konnte nicht gestartet werden."))
+            onEvent(Event(type: "error", message: "The translation program could not be started."))
             return
         }
         DispatchQueue.global().async {

@@ -19,15 +19,19 @@ Gio._promisify(Gio.OutputStream.prototype, 'close_async');
 const ICON = 'accessories-dictionary-symbolic';
 const SETTLE_MS = 250; // wait until the selection stops changing
 const HIDE_MS = 6000;
+const MODELS = {
+    'translategemma:4b': 'Model 4B (Faster)',
+    'translategemma:12b': 'Model 12B (More Accurate)',
+};
 
-export default class UebersetzerExtension extends Extension {
+export default class LocalTranslatorExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._languages = [];
         this._cancellable = new Gio.Cancellable();
         this._loadLanguages(this._cancellable).catch(e => {
             if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                console.error(`uebersetzer: ${e.message}`);
+                console.error(`local-translator: ${e.message}`);
         });
 
         this._buildIndicator();
@@ -62,12 +66,12 @@ export default class UebersetzerExtension extends Extension {
     // --- building -----------------------------------------------------------
 
     _buildIndicator() {
-        this._indicator = new PanelMenu.Button(0.5, 'Übersetzer');
+        this._indicator = new PanelMenu.Button(0.5, 'Local Translator');
         this._indicator.add_child(new St.Icon({icon_name: ICON, style_class: 'system-status-icon'}));
 
-        const now = new PopupMenu.PopupMenuItem('Markierung übersetzen');
+        const now = new PopupMenu.PopupMenuItem('Translate Selection');
         now.connect('activate', () => this._translateSelection());
-        const toggle = new PopupMenu.PopupSwitchMenuItem('Knopf bei Markierung zeigen',
+        const toggle = new PopupMenu.PopupSwitchMenuItem('Show Button Next to Selected Text',
             this._settings.get_boolean('show-button'));
         toggle.connect('toggled', (_i, on) => {
             this._settings.set_boolean('show-button', on);
@@ -76,14 +80,29 @@ export default class UebersetzerExtension extends Extension {
         });
         this._indicator.menu.addMenuItem(now);
         this._indicator.menu.addMenuItem(toggle);
+        this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        const items = Object.entries(MODELS).map(([model, title]) => {
+            const item = new PopupMenu.PopupMenuItem(title);
+            item.connect('activate', () => this._settings.set_string('model', model));
+            this._indicator.menu.addMenuItem(item);
+            return [model, item];
+        });
+        this._indicator.menu.connect('open-state-changed', (_m, open) => {
+            if (!open)
+                return;
+            for (const [model, item] of items) {
+                item.setOrnament(model === this._model()
+                    ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
+            }
+        });
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
 
     _buildButton() {
         this._button = new St.Button({
-            style_class: 'uebersetzer-button',
+            style_class: 'local-translator-button',
             child: new St.Icon({icon_name: ICON}),
-            accessible_name: 'Übersetzen',
+            accessible_name: 'Translate',
             visible: false,
         });
         this._button.connect('clicked', () => this._translateSelection());
@@ -95,7 +114,7 @@ export default class UebersetzerExtension extends Extension {
         this._anchor = new St.Widget({width: 1, height: 1, opacity: 0, reactive: false});
         Main.layoutManager.addTopChrome(this._anchor);
         this._popup = new PopupMenu.PopupMenu(this._anchor, 0.1, St.Side.TOP);
-        this._popup.actor.add_style_class_name('uebersetzer-popup');
+        this._popup.actor.add_style_class_name('local-translator-popup');
         this._popup.actor.hide();
         Main.uiGroup.add_child(this._popup.actor);
         this._menuManager = new PopupMenu.PopupMenuManager(this._anchor);
@@ -106,7 +125,7 @@ export default class UebersetzerExtension extends Extension {
         });
 
         const section = new PopupMenu.PopupMenuSection();
-        this._result = new St.Label({style_class: 'uebersetzer-text', x_expand: true});
+        this._result = new St.Label({style_class: 'local-translator-text', x_expand: true});
         this._result.clutter_text.set({
             line_wrap: true,
             line_wrap_mode: Pango.WrapMode.WORD_CHAR,
@@ -115,19 +134,19 @@ export default class UebersetzerExtension extends Extension {
         const box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
         box.add_child(this._result);
         section.actor.add_child(new St.ScrollView({
-            style_class: 'uebersetzer-scroll', x_expand: true, child: box,
+            style_class: 'local-translator-scroll', x_expand: true, child: box,
             hscrollbar_policy: St.PolicyType.NEVER,
         }));
         this._popup.addMenuItem(section);
 
-        this._copy = new PopupMenu.PopupImageMenuItem('Übersetzung kopieren', 'edit-copy-symbolic');
+        this._copy = new PopupMenu.PopupImageMenuItem('Copy Translation', 'edit-copy-symbolic');
         this._copy.connect('activate', () => St.Clipboard.get_default().set_text(
             St.ClipboardType.CLIPBOARD, this._result.text));
         this._popup.addMenuItem(this._copy);
         this._popup.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        this._from = new PopupMenu.PopupSubMenuMenuItem('Von: automatisch');
-        this._to = new PopupMenu.PopupSubMenuMenuItem('Nach: Deutsch');
+        this._from = new PopupMenu.PopupSubMenuMenuItem('From: automatic');
+        this._to = new PopupMenu.PopupSubMenuMenuItem('To: German');
         this._popup.addMenuItem(this._from);
         this._popup.addMenuItem(this._to);
     }
@@ -163,6 +182,11 @@ export default class UebersetzerExtension extends Extension {
 
     _command() {
         return this._settings.get_string('command');
+    }
+
+    _model() {
+        return this._settings.get_string('model') ||
+            GLib.getenv('LOCAL_TRANSLATOR_MODEL') || 'translategemma:4b';
     }
 
     // --- selection ----------------------------------------------------------
@@ -250,25 +274,26 @@ export default class UebersetzerExtension extends Extension {
         this._text = text;
         this._source = from;
         this._target = to;
-        this._result.text = 'Übersetze …';
+        this._result.text = 'Translating …';
         this._copy.setSensitive(false);
-        this._from.label.text = from === 'auto' ? 'Von: automatisch' : `Von: ${this._name(from)}`;
-        this._to.label.text = `Nach: ${this._name(to)}`;
+        this._from.label.text = from === 'auto' ? 'From: automatic' : `From: ${this._name(from)}`;
+        this._to.label.text = `To: ${this._name(to)}`;
 
         const run = {cancellable: new Gio.Cancellable(), proc: null};
         this._run = run;
         this._stream(run, text, from, to).catch(e => {
             if (this._run !== run)
                 return;
-            console.error(`uebersetzer: ${e.message}`);
-            this._result.text = 'Das Übersetzungsprogramm konnte nicht gestartet werden.';
+            console.error(`local-translator: ${e.message}`);
+            this._result.text = 'The translation program could not be started.';
         });
     }
 
     async _stream(run, text, from, to) {
         const alt = this._settings.get_string('alternative');
         run.proc = Gio.Subprocess.new(
-            [this._command(), 'translate', '--json', '--from', from, '--to', to, '--alt', alt],
+            [this._command(), 'translate', '--json', '--from', from, '--to', to, '--alt', alt,
+                '--model', this._model()],
             Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
         const stdin = run.proc.get_stdin_pipe();
         await stdin.write_all_async(new TextEncoder().encode(text),
@@ -288,8 +313,8 @@ export default class UebersetzerExtension extends Extension {
             const event = JSON.parse(decoder.decode(line));
             switch (event.type) {
             case 'start':
-                this._from.label.text = `Von: ${this._name(event.from)}${from === 'auto' ? ' (erkannt)' : ''}`;
-                this._to.label.text = `Nach: ${this._name(event.to)}`;
+                this._from.label.text = `From: ${this._name(event.from)}${from === 'auto' ? ' (detected)' : ''}`;
+                this._to.label.text = `To: ${this._name(event.to)}`;
                 break;
             case 'delta':
                 result += event.text;

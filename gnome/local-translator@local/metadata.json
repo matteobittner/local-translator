@@ -1,0 +1,7 @@
+{
+  "uuid": "local-translator@local",
+  "name": "Local Translator",
+  "description": "Translates selected text locally on this computer.",
+  "shell-version": ["48", "49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.local-translator"
+}

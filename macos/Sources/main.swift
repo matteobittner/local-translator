@@ -8,8 +8,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var monitors: [Any] = []
     private var mouseDown = NSPoint.zero
     private var hotKey: EventHotKeyRef?
-    private let permissionItem = NSMenuItem(title: "Bedienungshilfen freigeben …", action: #selector(openPermission), keyEquivalent: "")
-    private let buttonItem = NSMenuItem(title: "Knopf bei Markierung zeigen", action: #selector(toggleButton), keyEquivalent: "")
+    private let permissionItem = NSMenuItem(title: "Allow Accessibility Access …", action: #selector(openPermission), keyEquivalent: "")
+    private let buttonItem = NSMenuItem(title: "Show Button Next to Selected Text", action: #selector(toggleButton), keyEquivalent: "")
+
+    private let modelItems = Settings.models.map { model, title in
+        let item = NSMenuItem(title: title, action: #selector(chooseModel), keyEquivalent: "")
+        item.representedObject = model
+        return item
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         button = FloatingButton()
@@ -25,14 +31,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func buildMenu() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Übersetzer")
+        statusItem.button?.image = NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Local Translator")
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(withTitle: "Markierung übersetzen (⌃⌥T)", action: #selector(translateSelection), keyEquivalent: "")
+        menu.addItem(withTitle: "Translate Selection (⌃⌥T)", action: #selector(translateSelection), keyEquivalent: "")
         menu.addItem(buttonItem)
         menu.addItem(permissionItem)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Beenden", action: #selector(quit), keyEquivalent: "q")
+        modelItems.forEach(menu.addItem)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit", action: #selector(quit), keyEquivalent: "q")
         for item in menu.items { item.target = self }
         statusItem.menu = menu
     }
@@ -40,6 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         buttonItem.state = Settings.showButton ? .on : .off
         permissionItem.isHidden = Selection.isTrusted
+        for item in modelItems { item.state = item.representedObject as? String == Settings.model ? .on : .off }
+    }
+
+    @objc private func chooseModel(_ sender: NSMenuItem) {
+        if let model = sender.representedObject as? String { Settings.model = model }
     }
 
     @objc private func toggleButton() {
@@ -90,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.hide()
         guard Selection.isTrusted else {
             Selection.askForPermission()
-            result.show(message: "Die Freigabe fehlt. Bitte unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen „Uebersetzer“ einschalten und die App neu starten.", at: point)
+            result.show(message: "Permission is missing. Please turn on “Local Translator” under System Settings > Privacy & Security > Accessibility, then restart the app.", at: point)
             return
         }
         if let text = Selection.marked() {
@@ -108,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Unmanaged<AppDelegate>.fromOpaque(context).takeUnretainedValue().translateSelection()
             return noErr
         }, 1, &type, me, nil)
-        let id = EventHotKeyID(signature: OSType(0x55454253), id: 1) // "UEBS"
+        let id = EventHotKeyID(signature: OSType(0x4C545241), id: 1) // "LTRA"
         RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(controlKey | optionKey), id,
                             GetApplicationEventTarget(), 0, &hotKey)
     }

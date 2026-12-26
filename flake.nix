@@ -1,5 +1,5 @@
 {
-  description = "Lokaler Übersetzer für markierten Text";
+  description = "Local Translator: übersetzt markierten Text lokal";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -9,9 +9,9 @@
       forAll = f: nixpkgs.lib.genAttrs systems (s: f nixpkgs.legacyPackages.${s});
     in {
       packages = forAll (pkgs: rec {
-        uebersetzer = pkgs.callPackage ./nix/uebersetzer.nix { };
-        extension = pkgs.callPackage ./nix/extension.nix { inherit uebersetzer; };
-        default = uebersetzer;
+        local-translator = pkgs.callPackage ./nix/local-translator.nix { };
+        extension = pkgs.callPackage ./nix/extension.nix { inherit local-translator; };
+        default = local-translator;
       });
 
       nixosModules.default = import ./nix/module.nix self;

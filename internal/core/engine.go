@@ -22,16 +22,15 @@ const (
 	chunkRunes   = 1200                 // the model is trained on inputs of about 2000 tokens
 )
 
-// Error carries a stable code for the user interfaces and a German message.
+// Error carries a stable code for the user interfaces and a message.
 type Error struct{ Code, Message string }
 
 func (e *Error) Error() string { return e.Message }
 
 var (
-	ErrNoEngine = &Error{"no_engine", "Ollama läuft nicht. Bitte Ollama starten und noch einmal versuchen."}
-	ErrNoModel  = &Error{"no_model", "Das Übersetzungsmodell fehlt noch. Bitte einmal „uebersetzer setup“ ausführen."}
-	ErrEmpty    = &Error{"empty", "Es ist kein Text markiert."}
-	ErrTooLong  = &Error{"too_long", fmt.Sprintf("Der Text ist zu lang (höchstens %d Zeichen).", MaxRunes)}
+	ErrNoEngine = &Error{"no_engine", "Ollama is not running. Please start Ollama and try again."}
+	ErrEmpty    = &Error{"empty", "No text is selected."}
+	ErrTooLong  = &Error{"too_long", fmt.Sprintf("The text is too long (at most %d characters).", MaxRunes)}
 )
 
 // Engine talks to a local Ollama server.
@@ -65,7 +64,7 @@ func prompt(from, to Language, text string) string {
 		"while adhering to %[3]s grammar, vocabulary, and cultural sensitivities.\n"+
 		"Produce only the %[3]s translation, without any additional explanations or commentary. "+
 		"Please translate the following %[1]s text into %[3]s:\n\n\n%[5]s",
-		from.English, from.Code, to.English, to.Code, strings.TrimSpace(text))
+		from.Name, from.Code, to.Name, to.Code, strings.TrimSpace(text))
 }
 
 // Translate streams the translation of text to emit, piece by piece.
@@ -112,7 +111,7 @@ func (e *Engine) translateChunk(ctx context.Context, from, to Language, text str
 			return err
 		}
 		if m.Error != "" {
-			return &Error{"engine", "Ollama meldet: " + m.Error}
+			return &Error{"engine", "Ollama reports: " + m.Error}
 		}
 		done = done || m.Done
 		s := pending + m.Message.Content
@@ -128,7 +127,7 @@ func (e *Engine) translateChunk(ctx context.Context, from, to Language, text str
 		return nil
 	})
 	if err == nil && !done {
-		err = &Error{"engine", "Ollama hat die Übersetzung vorzeitig abgebrochen."}
+		err = &Error{"engine", "Ollama stopped the translation early."}
 	}
 	return err
 }
@@ -159,7 +158,7 @@ func (e *Engine) Pull(ctx context.Context, progress func(status string, percent 
 			return err
 		}
 		if m.Error != "" {
-			return &Error{"engine", "Ollama meldet: " + m.Error}
+			return &Error{"engine", "Ollama reports: " + m.Error}
 		}
 		p := -1
 		if m.Total > 0 {
@@ -170,7 +169,7 @@ func (e *Engine) Pull(ctx context.Context, progress func(status string, percent 
 		return nil
 	})
 	if err == nil && !ok {
-		err = &Error{"engine", "Der Download wurde nicht abgeschlossen. Bitte noch einmal versuchen."}
+		err = &Error{"engine", "The download did not finish. Please try again."}
 	}
 	return err
 }
@@ -197,14 +196,14 @@ func (e *Engine) post(ctx context.Context, path string, body any) (*http.Respons
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
-		return nil, ErrNoModel
+		return nil, &Error{"no_model", fmt.Sprintf("The model %[1]s is not installed yet. Please run “local-translator setup --model %[1]s” once.", e.Model)}
 	}
 	var m struct{ Error string }
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if json.Unmarshal(data, &m) != nil || m.Error == "" {
 		m.Error = resp.Status
 	}
-	return nil, &Error{"engine", "Ollama meldet: " + m.Error}
+	return nil, &Error{"engine", "Ollama reports: " + m.Error}
 }
 
 func lines(r io.Reader, f func([]byte) error) error {

@@ -7,6 +7,11 @@ enum Settings {
         get { store.string(forKey: "target") ?? "de" }
         set { store.set(newValue, forKey: "target") }
     }
+    static let models = [("translategemma:4b", "Model 4B (Faster)"), ("translategemma:12b", "Model 12B (More Accurate)")]
+    static var model: String {
+        get { store.string(forKey: "model") ?? ProcessInfo.processInfo.environment["LOCAL_TRANSLATOR_MODEL"] ?? "translategemma:12b" }
+        set { store.set(newValue, forKey: "model") }
+    }
     static var alternative: String { store.string(forKey: "alternative") ?? "en" }
     static var showButton: Bool {
         get { store.object(forKey: "showButton") as? Bool ?? true }
@@ -50,11 +55,11 @@ final class FloatingButton: NSObject {
 
     override init() {
         super.init()
-        let image = NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Übersetzen") ?? NSImage()
+        let image = NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Translate") ?? NSImage()
         let button = NSButton(image: image, target: self, action: #selector(click))
         button.isBordered = false
         button.contentTintColor = .white
-        button.toolTip = "Übersetzen"
+        button.toolTip = "Translate"
         button.frame = NSRect(x: 0, y: 0, width: 32, height: 32)
         button.wantsLayer = true
         button.layer?.cornerRadius = 16
@@ -92,7 +97,7 @@ final class ResultPanel: NSObject {
 
     override init() {
         super.init()
-        from.addItem(withTitle: "Automatisch")
+        from.addItem(withTitle: "Automatic")
         from.lastItem?.representedObject = "auto"
         for language in Core.languages {
             for popup in [from, to] {
@@ -108,7 +113,7 @@ final class ResultPanel: NSObject {
         let arrow = NSTextField(labelWithString: "→")
         let close = NSButton(title: "✕", target: self, action: #selector(hide))
         close.isBordered = false
-        close.toolTip = "Schließen (Esc)"
+        close.toolTip = "Close (Esc)"
         let header = NSStackView(views: [from, arrow, to, NSView(), close])
 
         textView.isEditable = false
@@ -124,7 +129,7 @@ final class ResultPanel: NSObject {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
 
-        copyButton = NSButton(title: "Kopieren", target: self, action: #selector(copyResult))
+        copyButton = NSButton(title: "Copy", target: self, action: #selector(copyResult))
         copyButton.bezelStyle = .rounded
         let footer = NSStackView(views: [NSView(), copyButton])
 
@@ -190,18 +195,19 @@ final class ResultPanel: NSObject {
 
     private func translate() {
         translation?.cancel()
-        textView.string = "Übersetze …"
+        textView.string = "Translating …"
         copyButton.isEnabled = false
-        from.item(at: 0)?.title = "Automatisch"
+        from.item(at: 0)?.title = "Automatic"
         var result = ""
         let run = Translation()
         translation = run
-        run.start(text: text, from: code(from), to: code(to), alternative: Settings.alternative) { [weak self] event in
+        run.start(text: text, from: code(from), to: code(to), alternative: Settings.alternative,
+                  model: Settings.model) { [weak self] event in
             guard let self, self.translation === run else { return }
             switch event.type {
             case "start":
                 if self.code(self.from) == "auto", let found = event.from {
-                    self.from.item(at: 0)?.title = "\(Core.name(found)) (erkannt)"
+                    self.from.item(at: 0)?.title = "\(Core.name(found)) (detected)"
                 }
                 if let target = event.to { self.select(self.to, target) }
             case "delta":
@@ -212,7 +218,7 @@ final class ResultPanel: NSObject {
                 self.copyButton.isEnabled = true
             case "error":
                 self.translation = nil
-                self.textView.string = event.message ?? "Unbekannter Fehler."
+                self.textView.string = event.message ?? "Unknown error."
             default:
                 break
             }

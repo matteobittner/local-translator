@@ -1,7 +1,7 @@
 { lib, buildGoModule }:
 
 buildGoModule {
-  pname = "uebersetzer";
+  pname = "local-translator";
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../.;
@@ -11,6 +11,6 @@ buildGoModule {
   ldflags = [ "-s" "-w" ];
   meta = {
     description = "Übersetzt Text mit einem lokalen Modell";
-    mainProgram = "uebersetzer";
+    mainProgram = "local-translator";
   };
 }
