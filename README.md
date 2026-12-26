@@ -4,7 +4,7 @@ Select text, click the small button, read the translation. Everything runs on
 your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet.
 
-**[⬇ Download for Mac or Windows](https://matteo-bittner.gitlab.io/local-translator/)**
+**[⬇ Download for Mac, Windows or Android](https://matteo-bittner.gitlab.io/local-translator/)**
 
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
@@ -30,7 +30,26 @@ You need about 15 GB of free disk space. No terminal, no account.
 2. Click **Install**, then **Finish**.
 3. A small window guides you through the rest.
 
-### Use it
+### Android (10 or later)
+
+The phone sends the text to Ollama on your own Mac or PC, which has to be on. So
+install Local Translator there first. Then connect the two, for free:
+
+1. Install [Tailscale](https://tailscale.com/download) on the computer and on the
+   phone, and sign in to the same account on both. It is a private, encrypted
+   connection between your own devices and works from anywhere.
+2. On the computer, run this once in a terminal. It lets only your own devices in:
+   `tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434`
+3. On the phone, open `LocalTranslator.apk` and tap **Install**. Android first
+   asks whether your browser may install apps.
+4. Open Local Translator, enter the Tailscale address of the computer (it starts
+   with `100.`) and tap **Test**.
+
+Select text in any app and choose **Local Translator** in the menu, sometimes
+behind the three dots. Where the menu is missing, use **Share**.
+
+Never open Ollama's port to the internet in your router: Ollama has no password.
+
 
 Select text in any app and click the small round button next to it, or press
 `Control + Option + T` on the Mac and `Ctrl + Alt + T` on Windows. The first
@@ -118,11 +137,17 @@ GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so ad
 the file there with `glab release upload v1.0 LocalTranslator.dmg`, or set the CI
 variable `MAC_RUNNER` to the tag of a Mac runner.
 
+`./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android
+SDK 36, but no Gradle. For a release, the CI variables `ANDROID_KEY` (the keystore
+in base64) and `ANDROID_KEY_PASSWORD` must be set; keep a copy of the key, because
+without it nobody can update the app. Other builds use a throwaway key.
+
 ## Structure
 
 - `main.go`, `internal/core`: core for all systems (detects languages, translates)
 - `gnome/`: GNOME Shell extension
 - `macos/`: menu bar app
+- `android/`: Android app, uses Ollama on another computer
 - `windows/`: app for the notification area of the taskbar
 - `nix/`, `flake.nix`: packages and NixOS module
 

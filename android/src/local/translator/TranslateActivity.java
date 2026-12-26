@@ -1,0 +1,186 @@
+package local.translator;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The small window with the translation, opened from the menu of selected text. */
+public final class TranslateActivity extends Activity {
+    private List<Language> languages;
+    private Settings settings;
+    private String text = "";
+    private Spinner from, to; // "from" starts with an extra entry for "not known yet"
+    private TextView result;
+    private Button copy, replace;
+    private Ollama running;
+    private int shownFrom = -1, shownTo = -1; // positions of the translation on screen
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        languages = Language.all(this);
+        settings = new Settings(this);
+        Intent intent = getIntent();
+        CharSequence selected = intent.getCharSequenceExtra(
+                Intent.ACTION_SEND.equals(intent.getAction()) ? Intent.EXTRA_TEXT : Intent.EXTRA_PROCESS_TEXT);
+        if (selected != null) text = selected.toString();
+        boolean editable = Intent.ACTION_PROCESS_TEXT.equals(intent.getAction())
+                && !intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false);
+        buildWindow(editable);
+        start();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        if (running != null) running.cancel();
+    }
+
+    private void buildWindow(boolean editable) {
+        int gap = Math.round(16 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        List<Object> sources = new ArrayList<>(languages);
+        sources.add(0, "Detect…");
+        from = spinner(sources, "From");
+        to = spinner(languages, "Into");
+        LinearLayout choice = new LinearLayout(this);
+        choice.addView(from, half);
+        choice.addView(to, half);
+
+        result = new TextView(this);
+        result.setTextSize(18);
+        result.setTextIsSelectable(true);
+        result.setPadding(gap / 2, gap, gap / 2, gap);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(result);
+
+        copy = button("Copy", v -> {
+            getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("Translation", result.getText().toString()));
+            finish();
+        });
+        replace = button("Replace", v -> {
+            setResult(RESULT_OK, new Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, result.getText().toString()));
+            finish();
+        });
+        replace.setVisibility(editable ? View.VISIBLE : View.GONE);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.addView(copy, half);
+        buttons.addView(replace, half);
+
+        LinearLayout window = new LinearLayout(this);
+        window.setOrientation(LinearLayout.VERTICAL);
+        window.setPadding(gap, gap, gap, gap);
+        window.addView(choice);
+        window.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        window.addView(buttons);
+        setContentView(window);
+        getWindow().setLayout(LinearLayout.LayoutParams.MATCH_PARENT,
+                getResources().getDisplayMetrics().heightPixels / 2);
+    }
+
+    private void start() {
+        if (settings.host().isEmpty()) {
+            finished("Please open the Local Translator app once and enter the address of your computer.", false);
+            return;
+        }
+        if (text.trim().isEmpty()) {
+            finished("No text is selected.", false);
+            return;
+        }
+        working();
+        new Thread(() -> {
+            int detected = Language.detect(this, languages, text);
+            runOnUiThread(() -> choose(detected));
+        }).start();
+    }
+
+    /** A text that is already in the target language goes into the alternative one. */
+    private void choose(int detected) {
+        int target = Language.find(languages, settings.target());
+        if (detected == target) target = Language.find(languages, settings.alternative());
+        from.setSelection(detected + 1);
+        to.setSelection(target);
+        translate(detected, target);
+        AdapterView.OnItemSelectedListener changed = new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                int source = from.getSelectedItemPosition() - 1, target = to.getSelectedItemPosition();
+                // Android also reports the choice made above, which is already running.
+                if (source != shownFrom || target != shownTo) translate(source, target);
+            }
+
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        };
+        from.setOnItemSelectedListener(changed);
+        to.setOnItemSelectedListener(changed);
+    }
+
+    private void translate(int source, int target) {
+        shownFrom = source;
+        shownTo = target;
+        if (running != null) running.cancel();
+        running = null;
+        if (source < 0) {
+            finished("The language was not recognised. Please choose it above.", false);
+            return;
+        }
+        if (source == target) {
+            finished("The text is already in " + languages.get(source).name + ".", false);
+            return;
+        }
+        working();
+        Ollama request = new Ollama(settings.host(), settings.model());
+        running = request;
+        StringBuffer translation = new StringBuffer();
+        new Thread(() -> {
+            String failure = null;
+            try {
+                request.translate(languages.get(source), languages.get(target), text, part -> {
+                    String soFar = translation.append(part).toString();
+                    runOnUiThread(() -> { if (running == request) result.setText(soFar); });
+                });
+            } catch (Ollama.Failure e) {
+                failure = e.getMessage();
+            }
+            String message = failure == null ? translation.toString() : failure;
+            boolean ok = failure == null;
+            runOnUiThread(() -> { if (running == request) finished(message, ok); });
+        }).start();
+    }
+
+    private void working() {
+        finished("Translating…", false);
+    }
+
+    private void finished(String message, boolean ok) {
+        result.setText(message);
+        copy.setEnabled(ok);
+        replace.setEnabled(ok);
+    }
+
+    private Spinner spinner(List<?> items, String description) {
+        Spinner view = new Spinner(this);
+        view.setContentDescription(description);
+        ArrayAdapter<?> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, items);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        view.setAdapter(adapter);
+        return view;
+    }
+
+    private Button button(String title, View.OnClickListener action) {
+        Button view = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        view.setText(title);
+        view.setOnClickListener(action);
+        return view;
+    }
+}

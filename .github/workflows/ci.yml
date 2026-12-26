@@ -64,7 +64,18 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: mac, path: dist/LocalTranslator.dmg, if-no-files-found: error }
 
-  # Install, start and remove the finished apps on real computers.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./release.sh android
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: dist/LocalTranslator.apk, if-no-files-found: error }
+
+  # Install, start and remove the finished apps on real computers and simulated phones.
   windows-check:
     needs: windows
     runs-on: windows-latest
@@ -89,15 +100,41 @@ jobs:
         if: always()
         with: { name: mac-screenshots, path: screenshots }
 
+  android-check:
+    needs: android
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 35] # the oldest supported Android (10) and a recent one (15)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: android, path: dist }
+      - name: Allow the emulator to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          script: ./android/check.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "android-screenshots-${{ matrix.api-level }}", path: screenshots }
+
   # Publishes the downloads of a version tag, once everything else has passed.
   release:
     if: github.ref_type == 'tag'
-    needs: [test, nixos, windows-check, mac-check]
+    needs: [test, nixos, windows-check, mac-check, android-check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { pattern: "{mac,windows}", path: dist, merge-multiple: true }
+        with: { pattern: "{mac,windows,android}", path: dist, merge-multiple: true }
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
         env: { GH_TOKEN: "${{ github.token }}" }

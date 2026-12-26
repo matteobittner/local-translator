@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Translator</title>
-<meta name="description" content="Translate selected text in any app. Free, and entirely on your own computer.">
+<meta name="description" content="Translate selected text in any app. Free, and entirely on your own computers.">
 <style>
   :root { color-scheme: light dark; --blue: #2457d6; }
   body { font: 18px/1.55 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 12vh 1.5rem 4rem; }
@@ -48,19 +48,37 @@
     </ol>
   </section>
 
-  <p id="other" hidden><a href="#">Show the download for the other system</a></p>
+  <section id="android">
+    <a class="button" href="https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.apk">Download for Android</a>
+    <small>For Android 10 or later. Your Mac or PC does the translating, so set up Ollama there first and leave it on.</small>
+    <h2>After the download</h2>
+    <ol>
+      <li>Open the file. Android asks whether your browser may install apps: allow it, then tap <b>Install</b>.</li>
+      <li>Connect the phone with your computer: <a href="https://gitlab.com/matteo-bittner/local-translator#android-10-or-later">how it works</a>.</li>
+      <li>Open <b>Local Translator</b>, enter the address of your computer and tap <b>Test</b>.</li>
+      <li>Select text in any app and choose <b>Local Translator</b> in the menu.</li>
+    </ol>
+  </section>
+
+  <p id="other" hidden><a href="#">Show the downloads for other systems</a></p>
   <footer>Open source (GPLv3 or later): <a href="https://gitlab.com/matteo-bittner/local-translator">source code, NixOS and help</a></footer>
 </main>
 <script>
-  // Shows only the button for this computer. Phones and Linux see both.
+  // Shows only the button for this device. iPhones and Linux see all of them.
   const agent = navigator.userAgent;
-  const phone = /iPhone|iPad|Android/.test(agent) || navigator.maxTouchPoints > 1 && /Mac/.test(agent);
-  const hide = phone ? null : /Windows/.test(agent) ? 'mac' : /Mac/.test(agent) ? 'windows' : null;
-  if (hide) {
-    const section = document.getElementById(hide), other = document.getElementById('other');
-    section.hidden = true;
+  const iPad = navigator.maxTouchPoints > 1 && /Mac/.test(agent);
+  const mine = /Android/.test(agent) ? 'android' : /Windows/.test(agent) ? 'windows'
+    : /Macintosh/.test(agent) && !iPad ? 'mac' : null;
+  if (mine) {
+    const others = [...document.querySelectorAll('section')].filter(section => section.id !== mine);
+    const other = document.getElementById('other');
+    others.forEach(section => section.hidden = true);
     other.hidden = false;
-    other.firstChild.onclick = event => { event.preventDefault(); section.hidden = false; other.hidden = true; };
+    other.firstChild.onclick = event => {
+      event.preventDefault();
+      others.forEach(section => section.hidden = false);
+      other.hidden = true;
+    };
   }
 </script>
 </body>

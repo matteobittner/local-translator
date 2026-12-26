@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Usage: ./release.sh test | windows | mac ...
+# Usage: ./release.sh test | windows | mac | android ...
 # Builds the finished downloads into dist/. Needs Go; for Windows also the .NET SDK
 # and NSIS (all in `nix develop`), for the Mac app a Mac with an Apple chip and the
-# Xcode Command Line Tools.
+# Xcode Command Line Tools; for Android a JDK and the Android SDK 36 in $ANDROID_HOME.
 set -euo pipefail
 cd "$(dirname "$0")"
 work=$(mktemp -d)
@@ -44,6 +44,37 @@ run_mac() {
   cp -R "macos/build/Local Translator.app" "$work/mac/"
   ln -s /Applications "$work/mac/Applications"
   hdiutil create -quiet -ov -volname "Local Translator" -srcfolder "$work/mac" -format UDZO dist/LocalTranslator.dmg
+}
+
+run_android() {
+  local app="$work/android" sdk="$ANDROID_HOME/platforms/android-36/android.jar" tools
+  tools=$(ls -d "$ANDROID_HOME"/build-tools/36.* | tail -1)
+  add_legal "$app/assets"
+  sed -nE 's/^[[:space:]]+\{"(..)", "([^"]+)", (true|false)\},$/\1=\2/p' internal/core/languages.go >"$app/assets/languages.txt"
+  [ "$(wc -l <"$app/assets/languages.txt")" -eq 39 ]
+
+  javac -encoding UTF-8 -d "$app/test" android/src/local/translator/Splitter.java android/test/local/translator/*.java
+  java -cp "$app/test" local.translator.SplitterTest
+
+  javac -encoding UTF-8 --release 11 -cp "$sdk" -d "$app/classes" android/src/local/translator/*.java
+  "$tools/d8" --release --min-api 29 --lib "$sdk" --output "$app" "$app"/classes/local/translator/*.class
+  "$tools/aapt2" compile --dir android/res -o "$app/res.zip"
+  "$tools/aapt2" link -I "$sdk" --manifest android/AndroidManifest.xml -A "$app/assets" -o "$app/app.apk" "$app/res.zip"
+  zip -qj "$app/app.apk" "$app/classes.dex"
+  "$tools/zipalign" -f 4 "$app/app.apk" "$app/aligned.apk"
+
+  # Android only updates an app that is signed with the same key as before.
+  export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-for-testing}"
+  if [ -n "${ANDROID_KEY:-}" ]; then
+    base64 -d <<<"$ANDROID_KEY" >"$app/key"
+  elif [ -n "${CI_COMMIT_TAG:-}" ] || [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+    echo "A release needs the signing key in the CI variables ANDROID_KEY and ANDROID_KEY_PASSWORD." >&2
+    exit 1
+  else
+    keytool -genkeypair -keystore "$app/key" -storepass:env ANDROID_KEY_PASSWORD -alias key -keyalg RSA \
+      -keysize 2048 -dname "CN=Local Translator test" 2>/dev/null
+  fi
+  "$tools/apksigner" sign --ks "$app/key" --ks-pass env:ANDROID_KEY_PASSWORD --out dist/LocalTranslator.apk "$app/aligned.apk"
 }
 
 for target in "$@"; do "run_$target"; done
