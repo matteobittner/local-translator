@@ -9,12 +9,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 cp ../LICENSE ../THIRD_PARTY_LICENSES.txt "$app/Contents/Resources/"
 
-if [ -x ../dist/local-translator-darwin-arm64 ] && [ "$(uname -m)" = arm64 ]; then
-  cp ../dist/local-translator-darwin-arm64 "$app/Contents/Resources/local-translator"
-else
-  (cd .. && go build -trimpath -ldflags='-s -w' -o "macos/$app/Contents/Resources/local-translator" .)
-fi
-
+(cd .. && go build -trimpath -ldflags='-s -w' -o "macos/$app/Contents/Resources/local-translator" .)
 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" \
   Sources/*.swift -o "$app/Contents/MacOS/LocalTranslator"
 codesign --force --sign - "$app/Contents/Resources/local-translator"

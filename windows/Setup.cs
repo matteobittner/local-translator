@@ -8,7 +8,7 @@ using System.Windows.Forms;
 /// Guides through everything the app needs: Ollama and the model.
 class SetupForm : Form
 {
-    private enum Step { Waiting, Ollama, Model, Ready }
+    private enum Step { Waiting, Ollama, Model, Ready, Failed }
 
     private static readonly string Ollama = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Ollama\ollama app.exe");
@@ -20,9 +20,11 @@ class SetupForm : Form
     private readonly Timer timer = new Timer { Interval = 2000 };
     private Step step = Step.Waiting;
     private bool downloading, looking;
+    private string failure;
 
     public SetupForm()
     {
+        SuspendLayout(); // otherwise the size is not scaled on sharp screens
         Text = "Set up Local Translator";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = false;
@@ -40,6 +42,8 @@ class SetupForm : Form
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(450, 240);
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -75,11 +79,15 @@ class SetupForm : Form
         Open();
     }
 
-    private static Task<Step> Look()
+    private Task<Step> Look()
     {
         var found = new TaskCompletionSource<Step>();
         new Translation().Start("check --json --model " + Settings.Model, "", e =>
-            found.TrySetResult(e.code == "no_engine" ? Step.Ollama : e.code == "no_model" ? Step.Model : Step.Ready));
+        {
+            failure = e.message;
+            found.TrySetResult(e.type == "done" ? Step.Ready : e.code == "no_engine" ? Step.Ollama
+                : e.code == "no_model" ? Step.Model : Step.Failed);
+        });
         return found.Task;
     }
 
@@ -112,6 +120,9 @@ class SetupForm : Form
             case Step.Ready:
                 Set("Everything is ready", "Select text in any program and click the small button next to it, or press Ctrl+Alt+T. You find the app as a T icon at the bottom right of the taskbar.", "Done");
                 break;
+            case Step.Failed:
+                Set("Something is not working", failure, "Try again");
+                break;
         }
     }
 
@@ -127,6 +138,7 @@ class SetupForm : Form
         if (step == Step.Ollama) Run(File.Exists(Ollama) ? Ollama : "https://ollama.com/download/windows");
         if (step == Step.Model) Download();
         if (step == Step.Ready) Hide();
+        if (step == Step.Failed) { step = Step.Waiting; Continue(); }
     }
 
     private void Run(string target)
@@ -150,6 +162,7 @@ class SetupForm : Form
                 return;
             }
             downloading = false;
+            Show();
             if (e.type == "done") { step = Step.Waiting; Continue(); return; }
             progress.Visible = false;
             button.Enabled = true;

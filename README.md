@@ -111,8 +111,14 @@ administrator.
 
 ## Building the downloads
 
-`./release.sh` builds `LocalTranslator.dmg` and `LocalTranslator-Setup.exe` into
-`dist/`. It runs on a Mac with an Apple chip; the script lists what it needs.
+`./release.sh windows mac` builds `LocalTranslator-Setup.exe` and
+`LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
+everything else, `nix develop` provides the tools.
+
+GitLab runs the same commands for every push (`.gitlab-ci.yml`), and a tag such as
+`v1.0` publishes a release. Its free plan has no Macs: build the Mac app yourself
+and add it with `glab release upload v1.0 dist/LocalTranslator.dmg`, or set the CI
+variable `MAC_RUNNER` to the tag of a Mac runner.
 
 ## Structure
 

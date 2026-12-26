@@ -1,0 +1,43 @@
+# The work is done by release.sh, flake.nix and windows/check.ps1, which run the
+# same way on your own computer.
+default:
+  image: nixos/nix
+  interruptible: true
+
+variables:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+
+stages: [build, check, release]
+
+test:
+  stage: build
+  script: nix develop -c ./release.sh test
+
+nixos:
+  stage: build
+  script: nix flake check -L
+
+windows:
+  stage: build
+  script: nix develop -c ./release.sh windows
+  artifacts: { paths: [dist/], expire_in: 1 week }
+
+mac:
+  stage: build
+  tags: [$MAC_RUNNER]
+  rules: [{ if: $MAC_RUNNER }]
+  script: ./release.sh mac
+  artifacts: { paths: [dist/], expire_in: 1 week }
+
+windows-check:
+  stage: check
+  needs: [windows]
+  tags: [saas-windows-medium-amd64]
+  script: powershell -ExecutionPolicy Bypass -File windows\check.ps1
+  artifacts: { paths: [screenshots/], when: always, expire_in: 1 week }
+
+release:
+  stage: release
+  rules: [{ if: $CI_COMMIT_TAG }]
+  variables: { GLAB_ENABLE_CI_AUTOLOGIN: "true" }
+  script: nix shell nixpkgs#glab -c glab release create "$CI_COMMIT_TAG" dist/* --use-package-registry

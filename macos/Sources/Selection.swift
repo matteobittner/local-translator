@@ -60,6 +60,6 @@ enum Selection {
                 done(text)
             }
         }
-        poll(10)
+        poll(40) // a late copy would replace the clipboard for good
     }
 }

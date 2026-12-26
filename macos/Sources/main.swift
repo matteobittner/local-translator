@@ -32,6 +32,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setup.showIfNeeded()
     }
 
+    /// Opening the app again is what people do who cannot find its icon.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        setup.show()
+        return false
+    }
+
     // MARK: Menu
 
     private func buildMenu() {

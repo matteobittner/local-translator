@@ -2,7 +2,7 @@ import AppKit
 
 /// Guides through everything the app needs: Ollama, the model, the permission.
 final class SetupWindow: NSObject {
-    private enum Step { case waiting, ollama, model, permission, ready }
+    private enum Step: Equatable { case waiting, ollama, model, permission, ready, failed(String) }
 
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 210),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -72,10 +72,11 @@ final class SetupWindow: NSObject {
         check = run
         run.start(["check", "--json", "--model", Settings.model]) { [weak self] event in
             guard let self, self.check === run else { return }
-            switch event.code {
-            case "no_engine": found(.ollama)
-            case "no_model": found(.model)
-            default: found(Selection.isTrusted ? .ready : .permission)
+            switch (event.type, event.code) {
+            case ("done", _): found(Selection.isTrusted ? .ready : .permission)
+            case (_, "no_engine"): found(.ollama)
+            case (_, "no_model"): found(.model)
+            default: found(.failed(event.message ?? "Unknown error."))
             }
         }
     }
@@ -118,6 +119,8 @@ final class SetupWindow: NSObject {
             set("Everything is ready",
                 "Select text in any app and click the small button next to it, or press ⌃⌥T (Control + Option + T). You find the app at the top right in the menu bar.",
                 "Done")
+        case .failed(let message):
+            set("Something is not working", message, "Try Again")
         }
     }
 
@@ -140,6 +143,9 @@ final class SetupWindow: NSObject {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         case .ready:
             window.close()
+        case .failed:
+            step = .waiting
+            refresh()
         }
     }
 
@@ -165,13 +171,14 @@ final class SetupWindow: NSObject {
             case "done":
                 self.download = nil
                 self.step = .waiting
-                self.refresh()
+                self.show()
             default:
                 self.download = nil
                 self.progress.isHidden = true
                 self.button.isEnabled = true
                 self.button.title = "Try Again"
                 self.body.stringValue = event.message ?? "The download did not finish."
+                self.show()
             }
         }
     }

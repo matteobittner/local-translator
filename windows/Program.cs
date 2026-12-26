@@ -155,7 +155,11 @@ static class Program
         bool first;
         using (new Mutex(true, "local.translator", out first))
         {
-            if (!first) return;
+            if (!first)
+            {
+                MessageBox.Show("Local Translator is already running. You find it as a T icon at the bottom right of the taskbar, maybe behind the small arrow.", "Local Translator");
+                return;
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             List<Language> languages;

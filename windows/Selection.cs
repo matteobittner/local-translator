@@ -43,7 +43,7 @@ static class Selection
             keybd_event(ControlKey, 0, KeyUp, UIntPtr.Zero);
             for (var tries = 0; GetClipboardSequenceNumber() == before; tries++)
             {
-                if (tries == 10) return null;
+                if (tries == 40) return null; // a late copy would replace the clipboard for good
                 await Task.Delay(50);
             }
             await Task.Delay(50); // some apps write several formats one by one
