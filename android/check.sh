@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Installs the finished app on the connected Android device, sets it up by hand like
-# a user, and translates twice: on the device with a tiny model, whose answers are
-# nonsense, and against a stand-in for Ollama on this computer. Used by GitHub with
-# an emulator; do not run it on a phone where the app is in use.
+# a user, and translates against a stand-in for Ollama on this computer. Used by
+# GitHub with an emulator; do not run it on a phone where the app is in use.
+#
+# Not covered: translating on the phone itself. The engine is built for ARM, and
+# GitHub's emulators have PC processors. Try that by hand before a release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
@@ -66,25 +68,9 @@ wait_for "open the Local Translator app once"
 ok "asks to be set up first"
 adb shell input keyevent BACK
 
-# The real model is too large and slow for an emulator. This one shows that the engine
-# in the app starts, loads a model and answers.
-files=/sdcard/Android/data/local.translator/files
-curl -fsSL -o "$work/tiny.gguf" https://huggingface.co/ggml-org/test-model-stories260K/resolve/479896ec924af6d40fd419ab8f4d1eb2101de00d/stories260K-f32.gguf
-adb root >/dev/null
-adb wait-for-device
-adb shell am start -W -n local.translator/.SettingsActivity >/dev/null # creates the folder
+adb shell am start -W -n local.translator/.SettingsActivity >/dev/null
 wait_for "The model is not on the phone yet."
 picture settings-phone
-adb push "$work/tiny.gguf" "$files/model.gguf" >/dev/null
-adb shell input keyevent HOME
-translate "Guten Morgen, wie geht es dir heute?"
-wait_for 'text="Copy"[^>]* enabled="true"'
-picture translation-phone
-ok "translates on the phone itself"
-adb shell input keyevent BACK
-adb shell rm "$files/model.gguf"
-
-adb shell am start -W -n local.translator/.SettingsActivity >/dev/null
 tap "This phone"
 tap "My computer"
 tap "Address of your computer"
