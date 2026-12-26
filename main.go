@@ -22,7 +22,7 @@ const usage = `uebersetzer – lokaler Übersetzer
         übersetzt den Text von der Standardeingabe
   uebersetzer languages    zeigt alle Sprachen als JSON
   uebersetzer check        prüft, ob Ollama und das Modell bereit sind
-  uebersetzer setup        lädt das Übersetzungsmodell herunter (rund 3,3 GB)
+  uebersetzer setup        lädt das Übersetzungsmodell herunter (Mac: rund 8,1 GB, Linux: rund 3,3 GB)
 
 Umgebung: UEBERSETZER_HOST, UEBERSETZER_MODEL
 `

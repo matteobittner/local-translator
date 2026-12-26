@@ -86,6 +86,7 @@ final class ResultPanel: NSObject {
     private var copyButton = NSButton()
     private var translation: Translation?
     private var text = ""
+    var isTranslating: Bool { translation != nil }
     var isVisible: Bool { panel.isVisible }
     var frame: NSRect { panel.frame }
 
@@ -160,6 +161,16 @@ final class ResultPanel: NSObject {
         translate()
     }
 
+    func show(message: String, at point: NSPoint) {
+        translation?.cancel()
+        translation = nil
+        text = ""
+        textView.string = message
+        copyButton.isEnabled = false
+        place(panel, below: point)
+        panel.orderFrontRegardless()
+    }
+
     @objc func hide() {
         translation?.cancel()
         translation = nil
@@ -197,8 +208,10 @@ final class ResultPanel: NSObject {
                 result += event.text ?? ""
                 self.textView.string = result
             case "done":
+                self.translation = nil
                 self.copyButton.isEnabled = true
             case "error":
+                self.translation = nil
                 self.textView.string = event.message ?? "Unbekannter Fehler."
             default:
                 break
