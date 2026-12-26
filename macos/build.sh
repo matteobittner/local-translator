@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Local Translator.app and puts it into ~/Applications.
-# Needs the Xcode Command Line Tools (xcode-select --install).
+# With --no-install it stays in macos/build. Needs the Xcode Command Line Tools (xcode-select --install).
 set -euo pipefail
 cd "$(dirname "$0")"
 app="build/Local Translator.app"
@@ -20,6 +20,7 @@ swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" \
 codesign --force --sign - "$app/Contents/Resources/local-translator"
 codesign --force --sign - "$app"
 
+[ "${1:-}" = --no-install ] && exit
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/Local Translator.app"
 cp -R "$app" "$HOME/Applications/"

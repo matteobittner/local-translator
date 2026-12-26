@@ -115,6 +115,8 @@ class ResultPanel : Form
     private readonly List<Language> languages;
     private Translation translation;
     private string text = "";
+    /// Called when Ollama or the model is missing.
+    public Action SetupNeeded = () => { };
 
     public bool IsTranslating { get { return translation != null; } }
 
@@ -207,7 +209,8 @@ class ResultPanel : Form
         NameFirst("Automatic");
         var result = "";
         var run = translation = new Translation();
-        run.Start(text, Code(from), Code(to), Settings.Alternative, Settings.Model, e =>
+        run.Start("translate --json --from " + Code(from) + " --to " + Code(to) + " --alt " + Settings.Alternative
+            + " --model " + Settings.Model, text, e =>
         {
             if (translation != run) return;
             switch (e.type)
@@ -227,9 +230,8 @@ class ResultPanel : Form
                     break;
                 case "error":
                     translation = null;
-                    output.Text = e.code == "no_model"
-                        ? "The selected model is not installed yet. Please right-click the T icon at the bottom right of the taskbar and choose “Download selected model”."
-                        : e.message;
+                    output.Text = e.message;
+                    if (e.code == "no_engine" || e.code == "no_model") { Hide(); SetupNeeded(); }
                     break;
             }
         });

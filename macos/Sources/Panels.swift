@@ -9,7 +9,8 @@ enum Settings {
     }
     static let models = [("translategemma:4b", "Model 4B (Faster)"), ("translategemma:12b", "Model 12B (More Accurate)")]
     static var model: String {
-        get { store.string(forKey: "model") ?? ProcessInfo.processInfo.environment["LOCAL_TRANSLATOR_MODEL"] ?? "translategemma:12b" }
+        get { store.string(forKey: "model") ?? ProcessInfo.processInfo.environment["LOCAL_TRANSLATOR_MODEL"] 
+            ?? (ProcessInfo.processInfo.physicalMemory >= 16 << 30 ? "translategemma:12b" : "translategemma:4b") }
         set { store.set(newValue, forKey: "model") }
     }
     static var alternative: String { store.string(forKey: "alternative") ?? "en" }
@@ -91,6 +92,8 @@ final class ResultPanel: NSObject {
     private var copyButton = NSButton()
     private var translation: Translation?
     private var text = ""
+    /// Called when Ollama or the model is missing.
+    var onSetupNeeded: (() -> Void)?
     var isTranslating: Bool { translation != nil }
     var isVisible: Bool { panel.isVisible }
     var frame: NSRect { panel.frame }
@@ -166,16 +169,6 @@ final class ResultPanel: NSObject {
         translate()
     }
 
-    func show(message: String, at point: NSPoint) {
-        translation?.cancel()
-        translation = nil
-        text = ""
-        textView.string = message
-        copyButton.isEnabled = false
-        place(panel, below: point)
-        panel.orderFrontRegardless()
-    }
-
     @objc func hide() {
         translation?.cancel()
         translation = nil
@@ -201,8 +194,8 @@ final class ResultPanel: NSObject {
         var result = ""
         let run = Translation()
         translation = run
-        run.start(text: text, from: code(from), to: code(to), alternative: Settings.alternative,
-                  model: Settings.model) { [weak self] event in
+        run.start(["translate", "--json", "--from", code(from), "--to", code(to),
+                   "--alt", Settings.alternative, "--model", Settings.model], input: text) { [weak self] event in
             guard let self, self.translation === run else { return }
             switch event.type {
             case "start":
@@ -218,6 +211,10 @@ final class ResultPanel: NSObject {
                 self.copyButton.isEnabled = true
             case "error":
                 self.translation = nil
+                if event.code == "no_engine" || event.code == "no_model" {
+                    self.hide()
+                    self.onSetupNeeded?()
+                }
                 self.textView.string = event.message ?? "Unknown error."
             default:
                 break

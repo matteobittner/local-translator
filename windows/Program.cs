@@ -12,6 +12,7 @@ class Tray : NativeWindow
 {
     private readonly FloatingButton button = new FloatingButton();
     private readonly ResultPanel result;
+    private readonly SetupForm setup = new SetupForm();
     private readonly NotifyIcon icon;
     private readonly HookProc hook; // a field, so that it is not garbage collected
     private readonly IntPtr hookHandle;
@@ -24,6 +25,7 @@ class Tray : NativeWindow
     public Tray(List<Language> languages)
     {
         result = new ResultPanel(languages);
+        result.SetupNeeded = setup.Open;
         ui = SynchronizationContext.Current;
         button.MouseClick += (s, e) => TranslateSelection(button.Location);
 
@@ -34,9 +36,8 @@ class Tray : NativeWindow
         menu.Items.Add(new ToolStripSeparator());
         AddModel(menu, "translategemma:4b", "Model 4B (faster)");
         AddModel(menu, "translategemma:12b", "Model 12B (more accurate)");
-        menu.Items.Add("Download selected model", null, (s, e) =>
-            Process.Start("cmd.exe", "/k \"\"" + Core.Program + "\" setup --model " + Settings.Model + "\""));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Set up …", null, (s, e) => setup.Open());
         menu.Items.Add("Quit", null, (s, e) => Application.Exit());
         icon = new NotifyIcon { Text = "Local Translator (Ctrl+Alt+T)", Icon = DrawIcon(), ContextMenuStrip = menu, Visible = true };
 
@@ -47,6 +48,7 @@ class Tray : NativeWindow
         hookHandle = SetWindowsHookEx(14, hook, GetModuleHandle(null), 0); // WH_MOUSE_LL
         if (hookHandle == IntPtr.Zero)
             icon.ShowBalloonTip(8000, "Local Translator", "The button next to selected text is not available. Please use Ctrl+Alt+T.", ToolTipIcon.Warning);
+        setup.OpenIfNeeded();
         Application.ApplicationExit += (s, e) =>
         {
             result.Dismiss();

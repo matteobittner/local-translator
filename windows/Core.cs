@@ -24,6 +24,7 @@ class Event
     public string text { get; set; }
     public string code { get; set; }
     public string message { get; set; }
+    public int percent { get; set; }
 }
 
 /// Runs the shared Go program that lies next to the app.
@@ -51,19 +52,18 @@ static class Core
     }
 }
 
-/// One running translation. Events arrive on the thread that started it.
+/// One run of the program, usually a translation. Events arrive on the thread that started it.
 class Translation
 {
     private Process process;
     private bool cancelled;
 
-    public async void Start(string text, string from, string to, string alternative, string model, Action<Event> onEvent)
+    public async void Start(string arguments, string text, Action<Event> onEvent)
     {
         var finished = false;
         try
         {
-            using (process = Core.Start("translate --json --from " + from + " --to " + to + " --alt " + alternative
-                + " --model " + model))
+            using (process = Core.Start(arguments))
             {
                 var bytes = Encoding.UTF8.GetBytes(text);
                 await process.StandardInput.BaseStream.WriteAsync(bytes, 0, bytes.Length);

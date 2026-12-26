@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -8,7 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var monitors: [Any] = []
     private var mouseDown = NSPoint.zero
     private var hotKey: EventHotKeyRef?
-    private let permissionItem = NSMenuItem(title: "Allow Accessibility Access …", action: #selector(openPermission), keyEquivalent: "")
+    private let setup = SetupWindow()
+    private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let buttonItem = NSMenuItem(title: "Show Button Next to Selected Text", action: #selector(toggleButton), keyEquivalent: "")
 
     private let modelItems = Settings.models.map { model, title in
@@ -24,7 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         buildMenu()
         registerHotKey()
         watchMouseAndKeys()
-        if !Selection.isTrusted { Selection.askForPermission() }
+        result.onSetupNeeded = { [weak self] in self?.setup.show() }
+        // Key events arrive only on monitors added after the permission.
+        setup.onTrusted = { [weak self] in self?.watchMouseAndKeys() }
+        setup.showIfNeeded()
     }
 
     // MARK: Menu
@@ -36,7 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         menu.addItem(withTitle: "Translate Selection (⌃⌥T)", action: #selector(translateSelection), keyEquivalent: "")
         menu.addItem(buttonItem)
-        menu.addItem(permissionItem)
+        menu.addItem(loginItem)
+        menu.addItem(withTitle: "Set Up …", action: #selector(openSetup), keyEquivalent: "")
         menu.addItem(.separator())
         modelItems.forEach(menu.addItem)
         menu.addItem(.separator())
@@ -47,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         buttonItem.state = Settings.showButton ? .on : .off
-        permissionItem.isHidden = Selection.isTrusted
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         for item in modelItems { item.state = item.representedObject as? String == Settings.model ? .on : .off }
     }
 
@@ -60,12 +66,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.hide()
     }
 
-    @objc private func openPermission() { Selection.askForPermission() }
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    @objc private func openSetup() { setup.show() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Noticing a selection
 
     private func watchMouseAndKeys() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
         // Global monitors see only events that go to other apps, so clicks on
         // our own panels never end up here.
         let add = { (mask: NSEvent.EventTypeMask, handler: @escaping (NSEvent) -> Void) in
@@ -101,11 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let point = button.isVisible
             ? NSPoint(x: button.frame.minX, y: button.frame.maxY) : NSEvent.mouseLocation
         button.hide()
-        guard Selection.isTrusted else {
-            Selection.askForPermission()
-            result.show(message: "Permission is missing. Please turn on “Local Translator” under System Settings > Privacy & Security > Accessibility, then restart the app.", at: point)
-            return
-        }
+        guard Selection.isTrusted else { return setup.show() }
         if let text = Selection.marked() {
             result.show(text, at: point)
         } else {

@@ -7,6 +7,39 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
 
+## Install
+
+Download the file for your computer from the
+[releases page](https://gitlab.com/matteo-bittner/local-translator/-/releases).
+You need about 15 GB of free disk space. No terminal, no account.
+
+### Mac (Apple chip, macOS 13 or later)
+
+1. Open `LocalTranslator.dmg` and drag **Local Translator** onto **Applications**.
+2. Open Local Translator from your Applications folder. macOS blocks it the first
+   time, because the app is not signed with a paid Apple account. Click **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down and click
+   **Open Anyway**.
+4. A small window guides you through the rest.
+
+### Windows (10 22H2 or later)
+
+1. Open `LocalTranslator-Setup.exe`. If Windows shows a blue warning, click
+   **More info**, then **Run anyway**. It appears because the app is not signed.
+2. Click **Install**, then **Finish**.
+3. A small window guides you through the rest.
+
+### Use it
+
+Select text in any app and click the small round button next to it, or press
+`Control + Option + T` on the Mac and `Ctrl + Alt + T` on Windows. The first
+translation takes a few seconds longer.
+
+Something does not work? Click the icon of the app (Mac: top right in the menu
+bar, Windows: the T at the bottom right of the taskbar) and choose **Set Up**.
+
+The rest of this page is for people who use NixOS or build the app themselves.
+
 ## NixOS with GNOME
 
 The project is private. The NixOS computer therefore needs an SSH key that is
@@ -44,7 +77,7 @@ To get a new version: `nix flake update local-translator`, then step 1 again.
 
 Shortcut: `Super+T`. Supports GNOME 48 to 51, tested with 51.
 
-## macOS
+## Building on macOS
 
 Needs [Ollama](https://ollama.com/download), the Xcode Command Line Tools
 (`xcode-select --install`) and [Go](https://go.dev/dl/) 1.24 or later.
@@ -53,12 +86,8 @@ Needs [Ollama](https://ollama.com/download), the Xcode Command Line Tools
 git clone git@gitlab.com:matteo-bittner/local-translator.git
 cd local-translator
 ./macos/build.sh
-~/Applications/"Local Translator.app"/Contents/Resources/local-translator setup
 open ~/Applications/"Local Translator.app"
 ```
-
-`setup` downloads the 12B model (about 8.1 GB), `setup --model translategemma:4b`
-the smaller one (about 3.3 GB).
 
 On first start, turn on “Local Translator” under System Settings > Privacy &
 Security > Accessibility. This has to be repeated after every new build, because
@@ -67,23 +96,23 @@ the app is not signed with an Apple account.
 Shortcut: `⌃⌥T`. It also helps in apps where the button does not appear; the text
 is then briefly read through the clipboard, which is restored afterwards.
 
-## Windows
+## Building on Windows
 
-Windows 10 22H2 or later, with [Ollama](https://ollama.com/download). Building
-needs [Go](https://go.dev/dl/) 1.24 or later; the C# compiler is part of Windows:
+Needs [Ollama](https://ollama.com/download) and [Go](https://go.dev/dl/) 1.24 or later; the C# compiler is part of Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 & "$env:LOCALAPPDATA\Programs\Local Translator\LocalTranslator.exe"
 ```
 
-Then right-click the T icon at the bottom right of the taskbar and choose
-“Download selected model” once. For the other model, select it first and then
-download again.
-
 Shortcut: `Ctrl+Alt+T`. If an app does not respond, the text is briefly read
 through the clipboard, as on the Mac. It does not work in programs that run as
 administrator.
+
+## Building the downloads
+
+`./release.sh` builds `LocalTranslator.dmg` and `LocalTranslator-Setup.exe` into
+`dist/`. It runs on a Mac with an Apple chip; the script lists what it needs.
 
 ## Structure
 
@@ -94,8 +123,8 @@ administrator.
 - `nix/`, `flake.nix`: packages and NixOS module
 
 Models: `translategemma:4b` (faster, about 3.3 GB) and `translategemma:12b` (more
-accurate, about 8.1 GB, needs much more memory). The default is 12B on the Mac
-and 4B elsewhere. Switch in the menu of the app, or with `--model` in the
+accurate, about 8.1 GB, needs much more memory). The default is 12B on Macs
+with at least 16 GB of memory and 4B elsewhere. Switch in the menu of the app, or with `--model` in the
 terminal. The environment variable `LOCAL_TRANSLATOR_MODEL` changes the default.
 
 Tests: `go test ./...`

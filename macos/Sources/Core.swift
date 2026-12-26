@@ -12,6 +12,7 @@ struct Event: Decodable {
     var text: String?
     var code: String?
     var message: String?
+    var percent: Int?
 }
 
 /// Runs the shared `local-translator` program that ships inside the app.
@@ -35,17 +36,17 @@ enum Core {
     }
 }
 
-/// One running translation. Events arrive on the main queue.
+/// One run of the program, usually a translation. Events arrive on the main queue.
 final class Translation {
     private let process = Process()
     private var buffer = Data()
     private var cancelled = false
+    private var finished = false
 
-    func start(text: String, from: String, to: String, alternative: String, model: String,
-               onEvent: @escaping (Event) -> Void) {
+    func start(_ arguments: [String], input text: String = "", onEvent: @escaping (Event) -> Void) {
         let input = Pipe(), output = Pipe()
         process.executableURL = Core.program
-        process.arguments = ["translate", "--json", "--from", from, "--to", to, "--alt", alternative, "--model", model]
+        process.arguments = arguments
         process.standardInput = input
         process.standardOutput = output
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -72,12 +73,19 @@ final class Translation {
     }
 
     private func receive(_ data: Data, _ onEvent: (Event) -> Void) {
+        if data.isEmpty, !finished, !cancelled {
+            finished = true
+            return onEvent(Event(type: "error", message: "The translation program stopped unexpectedly."))
+        }
         buffer.append(data)
         while !cancelled, let end = buffer.firstIndex(of: 0x0A) {
             let line = buffer[buffer.startIndex..<end]
             let event = try? JSONDecoder().decode(Event.self, from: Data(line))
             buffer.removeSubrange(buffer.startIndex...end)
-            if let event { onEvent(event) }
+            if let event {
+                finished = finished || event.type == "done" || event.type == "error"
+                onEvent(event)
+            }
         }
     }
 }
