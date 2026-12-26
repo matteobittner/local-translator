@@ -1,0 +1,12 @@
+.uebersetzer-button {
+  padding: 7px;
+  border-radius: 99px;
+  background-color: #3584e4;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.uebersetzer-button:hover, .uebersetzer-button:focus { background-color: #4a90e8; }
+.uebersetzer-button StIcon { icon-size: 18px; }
+.uebersetzer-popup { width: 380px; }
+.uebersetzer-scroll { max-height: 220px; }
+.uebersetzer-text { font-size: 1.1em; padding: 10px 14px; }

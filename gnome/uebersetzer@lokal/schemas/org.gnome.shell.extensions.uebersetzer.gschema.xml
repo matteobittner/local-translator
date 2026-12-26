@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.uebersetzer" path="/org/gnome/shell/extensions/uebersetzer/">
+    <key name="show-button" type="b">
+      <default>true</default>
+      <summary>Knopf neben markiertem Text zeigen</summary>
+    </key>
+    <key name="target" type="s">
+      <default>'de'</default>
+      <summary>Zielsprache</summary>
+    </key>
+    <key name="alternative" type="s">
+      <default>'en'</default>
+      <summary>Zielsprache für Text, der schon in der Zielsprache ist</summary>
+    </key>
+    <key name="shortcut" type="as">
+      <default><![CDATA[['<Super>t']]]></default>
+      <summary>Tastenkürzel zum Übersetzen der Markierung</summary>
+    </key>
+    <key name="command" type="s">
+      <default>'uebersetzer'</default>
+      <summary>Pfad zum Übersetzungsprogramm</summary>
+    </key>
+  </schema>
+</schemalist>
