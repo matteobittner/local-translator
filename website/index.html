@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Translator</title>
+<meta name="description" content="Translate selected text in any app. Free, and entirely on your own computer.">
+<style>
+  :root { color-scheme: light dark; --blue: #2457d6; }
+  body { font: 18px/1.55 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 12vh 1.5rem 4rem; }
+  h1 { font-size: 2.4rem; line-height: 1.15; margin: 0 0 .75rem; }
+  .button { display: inline-block; margin: 1.25rem 0 .5rem; padding: .9rem 1.8rem; border-radius: .7rem;
+    background: var(--blue); color: #fff; font-size: 1.2rem; font-weight: 600; text-decoration: none; }
+  .button:hover { background: #1b46b3; }
+  .button:focus-visible { outline: 3px solid; outline-offset: 3px; }
+  small { display: block; opacity: .75; }
+  h2 { font-size: 1.2rem; margin: 2.5rem 0 .5rem; }
+  li { margin: .4rem 0; }
+  footer { margin-top: 3rem; font-size: .9rem; opacity: .8; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Translate selected text in any app</h1>
+  <p>39 languages, free, and entirely on your own computer. Your texts never go to the internet.</p>
+
+  <section id="mac">
+    <a class="button" href="https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.dmg">Download for Mac</a>
+    <small>For Macs with an Apple chip (M1 or later), macOS 13 or later. Needs about 15 GB of free space.</small>
+    <h2>After the download</h2>
+    <ol>
+      <li>Open the file and drag <b>Local Translator</b> onto <b>Applications</b>.</li>
+      <li>Open it from your Applications folder. macOS blocks it the first time, because the app is not signed with a paid Apple account. Click <b>Done</b>.</li>
+      <li>Open <b>System Settings &gt; Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li>
+      <li>A small window guides you through the rest.</li>
+    </ol>
+  </section>
+
+  <section id="windows">
+    <a class="button" href="https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe">Download for Windows</a>
+    <small>For Windows 10 (22H2) or later. Needs about 10 GB of free space.</small>
+    <h2>After the download</h2>
+    <ol>
+      <li>Open the file. If Windows shows a blue warning, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app is not signed.</li>
+      <li>Click <b>Install</b>, then <b>Finish</b>.</li>
+      <li>A small window guides you through the rest.</li>
+    </ol>
+  </section>
+
+  <p id="other" hidden><a href="#">Show the download for the other system</a></p>
+  <footer>Open source (GPLv3 or later): <a href="https://gitlab.com/matteo-bittner/local-translator">source code, NixOS and help</a></footer>
+</main>
+<script>
+  // Shows only the button for this computer. Phones and Linux see both.
+  const agent = navigator.userAgent;
+  const phone = /iPhone|iPad|Android/.test(agent) || navigator.maxTouchPoints > 1 && /Mac/.test(agent);
+  const hide = phone ? null : /Windows/.test(agent) ? 'mac' : /Mac/.test(agent) ? 'windows' : null;
+  if (hide) {
+    const section = document.getElementById(hide), other = document.getElementById('other');
+    section.hidden = true;
+    other.hidden = false;
+    other.firstChild.onclick = event => { event.preventDefault(); section.hidden = false; other.hidden = true; };
+  }
+</script>
+</body>
+</html>

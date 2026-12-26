@@ -4,13 +4,14 @@ Select text, click the small button, read the translation. Everything runs on
 your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet.
 
+**[⬇ Download for Mac or Windows](https://matteo-bittner.gitlab.io/local-translator/)**
+
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
 
 ## Install
 
-Download the file for your computer from the
-[releases page](https://gitlab.com/matteo-bittner/local-translator/-/releases).
+Click **[Download](https://matteo-bittner.gitlab.io/local-translator/)** and open the file.
 You need about 15 GB of free disk space. No terminal, no account.
 
 ### Mac (Apple chip, macOS 13 or later)
@@ -42,12 +43,10 @@ The rest of this page is for people who use NixOS or build the app themselves.
 
 ## NixOS with GNOME
 
-The project is private. The NixOS computer therefore needs an SSH key that is
-registered with GitLab (test: `ssh -T git@gitlab.com`). Add this to your own
-`flake.nix`:
+Add this to your own `flake.nix`:
 
 ```nix
-inputs.local-translator.url = "git+ssh://git@gitlab.com/matteo-bittner/local-translator.git";
+inputs.local-translator.url = "gitlab:matteo-bittner/local-translator";
 inputs.local-translator.inputs.nixpkgs.follows = "nixpkgs";
 
 # in the modules of the system:
@@ -57,9 +56,7 @@ local-translator.nixosModules.default
 
 Then:
 
-1. Without `sudo` in front: `nixos-rebuild switch --sudo`. This way Nix
-   downloads the project with your own SSH key; with `sudo` in front it would
-   use the one of root.
+1. `sudo nixos-rebuild switch`
 2. Log out and back in, so that GNOME finds the extension.
 3. `gnome-extensions enable local-translator@local`
 
@@ -83,7 +80,7 @@ Needs [Ollama](https://ollama.com/download), the Xcode Command Line Tools
 (`xcode-select --install`) and [Go](https://go.dev/dl/) 1.24 or later.
 
 ```sh
-git clone git@gitlab.com:matteo-bittner/local-translator.git
+git clone https://gitlab.com/matteo-bittner/local-translator.git
 cd local-translator
 ./macos/build.sh
 open ~/Applications/"Local Translator.app"
