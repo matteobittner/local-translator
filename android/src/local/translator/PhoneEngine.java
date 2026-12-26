@@ -59,7 +59,7 @@ final class PhoneEngine extends Engine {
         int threads = Math.min(4, Runtime.getRuntime().availableProcessors());
         ProcessBuilder command = new ProcessBuilder(folder + "/libllama-server.so",
                 "--model", model.getPath(), "--host", "127.0.0.1", "--port", "" + port, "--offline", "--no-ui",
-                "--ctx-size", "" + CONTEXT, "--parallel", "1", "--cache-ram", "0", "--threads", "" + threads,
+                "--ctx-size", "" + CONTEXT, "--parallel", "1", "--cache-ram", "0", "--threads", "" + threads, "--poll", "0",
                 "--sleep-idle-seconds", "120"); // gives the memory back two minutes after the last text
         command.environment().put("LD_LIBRARY_PATH", folder);
         command.environment().put("LLAMA_API_KEY", PASSWORD);

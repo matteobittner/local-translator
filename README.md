@@ -2,7 +2,8 @@
 
 Select text, click the small button, read the translation. Everything runs on
 your own computer: the TranslateGemma model translates through Ollama (4B or
-12B, selectable in the menu), and no text goes to the internet.
+12B, selectable in the menu), and no text goes to the internet. On Android, the
+4B model runs in the app itself.
 
 **[⬇ Download for Mac, Windows or Android](https://matteo-bittner.gitlab.io/local-translator/)**
 
@@ -30,26 +31,32 @@ You need about 15 GB of free disk space. No terminal, no account.
 2. Click **Install**, then **Finish**.
 3. A small window guides you through the rest.
 
-### Android (10 or later)
+### Android (11 or later)
 
-The phone sends the text to Ollama on your own Mac or PC, which has to be on. So
-install Local Translator there first. Then connect the two, for free:
+Needs a phone with about 8 GB of memory and 3 GB of free space.
 
-1. Install [Tailscale](https://tailscale.com/download) on the computer and on the
-   phone, and sign in to the same account on both. It is a private, encrypted
-   connection between your own devices and works from anywhere.
-2. On the computer, run this once in a terminal. It lets only your own devices in:
-   `tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434`
-3. On the phone, open `LocalTranslator.apk` and tap **Install**. Android first
-   asks whether your browser may install apps.
-4. Open Local Translator, enter the Tailscale address of the computer (it starts
-   with `100.`) and tap **Test**.
+1. Open `LocalTranslator.apk` and tap **Install**. Android first asks whether your
+   browser may install apps.
+2. Open Local Translator and tap **Download model** (2.5 GB, over Wi-Fi). After
+   that, it also works without internet.
 
 Select text in any app and choose **Local Translator** in the menu, sometimes
 behind the three dots. Where the menu is missing, use **Share**.
 
+A computer is faster and can use the larger model. To let it do the work, set up
+Local Translator there and choose **Translate on: My computer** on the phone. This
+connects the two for free:
+
+1. Install [Tailscale](https://tailscale.com/download) on both and sign in to the
+   same account. It is a private, encrypted connection between your own devices.
+2. On the computer, run this once in a terminal. It lets only your own devices in:
+   `tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434`
+3. On the phone, enter the Tailscale address of the computer (it starts with
+   `100.`) and tap **Test**.
+
 Never open Ollama's port to the internet in your router: Ollama has no password.
 
+### Use it on a computer
 
 Select text in any app and click the small round button next to it, or press
 `Control + Option + T` on the Mac and `Ctrl + Alt + T` on Windows. The first
@@ -147,7 +154,7 @@ without it nobody can update the app. Other builds use a throwaway key.
 - `main.go`, `internal/core`: core for all systems (detects languages, translates)
 - `gnome/`: GNOME Shell extension
 - `macos/`: menu bar app
-- `android/`: Android app, uses Ollama on another computer
+- `android/`: Android app, runs the model with [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - `windows/`: app for the notification area of the taskbar
 - `nix/`, `flake.nix`: packages and NixOS module
 
