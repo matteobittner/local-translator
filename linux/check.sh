@@ -26,6 +26,7 @@ local-translator languages | grep -q '"code":"de"'
 ok "program runs"
 
 mkdir -p /run/dbus
+mkdir -p -m 1777 /tmp/.X11-unix
 dbus-daemon --system --fork
 # GNOME needs the login service, which containers do not have. This is a stand-in.
 python3 -m dbusmock --system --template logind >/tmp/logind.log 2>&1 &
