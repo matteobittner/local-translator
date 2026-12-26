@@ -10,7 +10,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p dist "$work/win" "$work/mac"
+mkdir -p dist "$work/win" "$work/mac" "$work/cs"
 git archive --format=zip --prefix=local-translator/ -o "$work/source.zip" HEAD
 
 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o dist/local-translator-darwin-arm64 .
@@ -20,8 +20,9 @@ ln -s /Applications "$work/mac/Applications"
 hdiutil create -quiet -ov -volname "Local Translator" -srcfolder "$work/mac" -format UDZO dist/LocalTranslator.dmg
 
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$work/win/local-translator-cli.exe" .
-cp windows/*.cs windows/app.manifest windows/LocalTranslator.csproj "$work/"
-dotnet build "$work/LocalTranslator.csproj" -c Release -o "$work/out" --nologo -v quiet
+# In a folder of its own: the build searches everything around it for libraries.
+cp windows/*.cs windows/app.manifest windows/LocalTranslator.csproj "$work/cs/"
+dotnet build "$work/cs/LocalTranslator.csproj" -c Release -o "$work/out" --nologo -v quiet
 cp "$work/out/LocalTranslator.exe" LICENSE THIRD_PARTY_LICENSES.txt "$work/source.zip" "$work/win/"
 makensis -V2 "-DFILES=$work/win" "-DOUT=$PWD/dist/LocalTranslator-Setup.exe" windows/installer.nsi
 
