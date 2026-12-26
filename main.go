@@ -21,9 +21,9 @@ const usage = `local-translator – translates text locally
   local-translator translate [--from auto] [--to de] [--alt en] [--model M] [--json]
         translates the text from standard input
   local-translator languages    prints all languages as JSON
-  local-translator check [--model M]
+  local-translator check [--model M] [--json]
         checks that Ollama and the model are ready
-  local-translator setup [--model M]
+  local-translator setup [--model M] [--json]
         downloads the model
 
 Models: translategemma:4b (faster, about 3.3 GB; default on Linux and Windows)
@@ -33,12 +33,13 @@ Environment: LOCAL_TRANSLATOR_HOST, LOCAL_TRANSLATOR_MODEL
 `
 
 type event struct {
-	Type    string `json:"type"` // start, delta, done, error
+	Type    string `json:"type"` // start, delta, progress, done, error
 	From    string `json:"from,omitempty"`
 	To      string `json:"to,omitempty"`
 	Text    string `json:"text,omitempty"`
 	Code    string `json:"code,omitempty"`
 	Message string `json:"message,omitempty"`
+	Percent int    `json:"percent,omitempty"`
 }
 
 func main() {
@@ -57,13 +58,18 @@ func main() {
 		os.Exit(translate(ctx, fs, newEngine))
 	case "languages":
 		err = json.NewEncoder(os.Stdout).Encode(core.Languages)
-	case "check":
+	case "check", "setup":
+		asJSON := fs.Bool("json", false, "print events as JSON lines")
 		fs.Parse(os.Args[2:])
-		if err = newEngine().Check(ctx); err == nil {
-			fmt.Println("Everything is ready.")
+		if *asJSON {
+			os.Exit(prepareJSON(ctx, os.Args[1] == "setup", newEngine()))
 		}
-	case "setup":
-		fs.Parse(os.Args[2:])
+		if os.Args[1] == "check" {
+			if err = newEngine().Check(ctx); err == nil {
+				fmt.Println("Everything is ready.")
+			}
+			break
+		}
 		err = newEngine().Pull(ctx, func(status string, percent int) {
 			if percent >= 0 {
 				fmt.Printf("\r\033[KDownloading model: %d %%", percent)
@@ -82,11 +88,35 @@ func main() {
 	}
 }
 
+// prepareJSON checks or downloads the model for the apps' setup windows.
+func prepareJSON(ctx context.Context, download bool, engine *core.Engine) int {
+	enc := json.NewEncoder(os.Stdout)
+	var err error
+	if download {
+		last := -1
+		err = engine.Pull(ctx, func(_ string, percent int) {
+			if percent >= 0 && percent != last {
+				last = percent
+				enc.Encode(event{Type: "progress", Percent: percent})
+			}
+		})
+	} else {
+		err = engine.Check(ctx)
+	}
+	if err != nil {
+		e := core.AsError(err)
+		enc.Encode(event{Type: "error", Code: e.Code, Message: e.Message})
+		return 1
+	}
+	enc.Encode(event{Type: "done"})
+	return 0
+}
+
 func translate(ctx context.Context, fs *flag.FlagSet, newEngine func() *core.Engine) int {
 	from := fs.String("from", "auto", "source language or auto")
 	to := fs.String("to", "de", "target language")
 	alt := fs.String("alt", "en", "target language if the text is already in --to")
-	asJSON := fs.Bool("json", false, "Ereignisse als JSON-Zeilen ausgeben")
+	asJSON := fs.Bool("json", false, "print events as JSON lines")
 	fs.Parse(os.Args[2:])
 
 	enc := json.NewEncoder(os.Stdout)

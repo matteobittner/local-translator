@@ -115,11 +115,14 @@ class ResultPanel : Form
     private readonly List<Language> languages;
     private Translation translation;
     private string text = "";
+    /// Called when Ollama or the model is missing.
+    public Action SetupNeeded = () => { };
 
     public bool IsTranslating { get { return translation != null; } }
 
     public ResultPanel(List<Language> languages)
     {
+        SuspendLayout(); // otherwise the size is not scaled on sharp screens
         this.languages = languages;
         Text = "Local Translator";
         FormBorderStyle = FormBorderStyle.SizableToolWindow;
@@ -157,6 +160,8 @@ class ResultPanel : Form
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(400, 230);
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -207,7 +212,8 @@ class ResultPanel : Form
         NameFirst("Automatic");
         var result = "";
         var run = translation = new Translation();
-        run.Start(text, Code(from), Code(to), Settings.Alternative, Settings.Model, e =>
+        run.Start("translate --json --from " + Code(from) + " --to " + Code(to) + " --alt " + Settings.Alternative
+            + " --model " + Settings.Model, text, e =>
         {
             if (translation != run) return;
             switch (e.type)
@@ -227,9 +233,8 @@ class ResultPanel : Form
                     break;
                 case "error":
                     translation = null;
-                    output.Text = e.code == "no_model"
-                        ? "The selected model is not installed yet. Please right-click the T icon at the bottom right of the taskbar and choose “Download selected model”."
-                        : e.message;
+                    output.Text = e.message;
+                    if (e.code == "no_engine" || e.code == "no_model") { Hide(); SetupNeeded(); }
                     break;
             }
         });

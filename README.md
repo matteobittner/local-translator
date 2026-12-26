@@ -1,101 +1,149 @@
 # Local Translator
 
-Text markieren, auf den kleinen Knopf klicken, Übersetzung lesen. Alles läuft
-auf dem eigenen Computer: Das Modell TranslateGemma übersetzt über Ollama
-(4B oder 12B, im Menü wählbar), kein Text geht ins Internet.
+Select text, click the small button, read the translation. Everything runs on
+your own computer: the TranslateGemma model translates through Ollama (4B or
+12B, selectable in the menu), and no text goes to the internet.
 
-Hauptsprachen: Deutsch, Englisch, Spanisch, Italienisch, Japanisch, Koreanisch,
-Norwegisch (Bokmål), Russisch. Dazu kommen 31 weitere in der Liste.
+**[⬇ Download for Mac or Windows](https://matteo-bittner.gitlab.io/local-translator/)**
 
-## NixOS mit GNOME
+Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
+(Bokmål), Russian. The list has 31 more.
 
-Das Projekt ist privat. Auf dem NixOS-Rechner braucht es deshalb einen
-SSH-Schlüssel, der bei GitLab hinterlegt ist (Test: `ssh -T git@gitlab.com`).
-In der eigenen `flake.nix` eintragen:
+## Install
+
+Click **[Download](https://matteo-bittner.gitlab.io/local-translator/)** and open the file.
+You need about 15 GB of free disk space. No terminal, no account.
+
+### Mac (Apple chip, macOS 13 or later)
+
+1. Open `LocalTranslator.dmg` and drag **Local Translator** onto **Applications**.
+2. Open Local Translator from your Applications folder. macOS blocks it the first
+   time, because the app is not signed with a paid Apple account. Click **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down and click
+   **Open Anyway**.
+4. A small window guides you through the rest.
+
+### Windows (10 22H2 or later)
+
+1. Open `LocalTranslator-Setup.exe`. If Windows shows a blue warning, click
+   **More info**, then **Run anyway**. It appears because the app is not signed.
+2. Click **Install**, then **Finish**.
+3. A small window guides you through the rest.
+
+### Use it
+
+Select text in any app and click the small round button next to it, or press
+`Control + Option + T` on the Mac and `Ctrl + Alt + T` on Windows. The first
+translation takes a few seconds longer.
+
+Something does not work? Click the icon of the app (Mac: top right in the menu
+bar, Windows: the T at the bottom right of the taskbar) and choose **Set Up**.
+
+The rest of this page is for people who use NixOS or build the app themselves.
+
+## NixOS with GNOME
+
+Add this to your own `flake.nix`:
 
 ```nix
-inputs.local-translator.url = "git+ssh://git@gitlab.com/matteo-bittner/uebersetzer.git";
+inputs.local-translator.url = "gitlab:matteo-bittner/local-translator";
 inputs.local-translator.inputs.nixpkgs.follows = "nixpkgs";
 
-# bei den modules des Systems:
+# in the modules of the system:
 local-translator.nixosModules.default
 { programs.local-translator.enable = true; }
 ```
 
-Danach:
+Then:
 
-1. Ohne `sudo` davor: `nixos-rebuild switch --sudo`. So lädt Nix das Projekt mit
-   dem eigenen SSH-Schlüssel; mit `sudo` davor würde der von root benutzt.
-2. Ab- und wieder anmelden, damit GNOME die Erweiterung findet.
+1. `sudo nixos-rebuild switch`
+2. Log out and back in, so that GNOME finds the extension.
 3. `gnome-extensions enable local-translator@local`
 
-Das Modul schaltet Ollama ein und lädt beide Modelle (rund 11,4 GB) im Hintergrund.
-`local-translator check` sagt, ob alles bereit ist.
+The module turns on Ollama and downloads both models (about 11.4 GB) in the
+background. `local-translator check` tells you whether everything is ready.
 
-Ohne weitere Einstellung rechnet Ollama unter NixOS nur auf dem Prozessor. Mit
-Grafikkarte geht es deutlich schneller, je nach Hersteller mit einer Zeile:
+By default, Ollama on NixOS uses only the processor. With a graphics card it is
+much faster; this takes one line, depending on the manufacturer:
 
 ```nix
-services.ollama.package = pkgs.ollama-cuda; # NVIDIA; AMD: ollama-rocm, sonst ollama-vulkan
+services.ollama.package = pkgs.ollama-cuda; # NVIDIA; AMD: ollama-rocm, others: ollama-vulkan
 ```
 
-Neue Version holen: `nix flake update local-translator`, dann wieder Schritt 1.
+To get a new version: `nix flake update local-translator`, then step 1 again.
 
-Tastenkürzel: `Super+T`. Unterstützt GNOME 48 bis 51, getestet mit 51.
+Shortcut: `Super+T`. Supports GNOME 48 to 51, tested with 51.
 
-## macOS
+## Building on macOS
 
-Braucht [Ollama](https://ollama.com/download), die Xcode Command Line Tools
-(`xcode-select --install`) und [Go](https://go.dev/dl/) ab 1.24.
+Needs [Ollama](https://ollama.com/download), the Xcode Command Line Tools
+(`xcode-select --install`) and [Go](https://go.dev/dl/) 1.24 or later.
 
 ```sh
-git clone git@gitlab.com:matteo-bittner/uebersetzer.git local-translator
+git clone https://gitlab.com/matteo-bittner/local-translator.git
 cd local-translator
 ./macos/build.sh
-~/Applications/"Local Translator.app"/Contents/Resources/local-translator setup
 open ~/Applications/"Local Translator.app"
 ```
 
-`setup` lädt das Modell 12B (rund 8,1 GB), `setup --model translategemma:4b` das
-kleinere (rund 3,3 GB).
+On first start, turn on “Local Translator” under System Settings > Privacy &
+Security > Accessibility. This has to be repeated after every new build, because
+the app is not signed with an Apple account.
 
-Beim ersten Start unter Systemeinstellungen > Datenschutz & Sicherheit >
-Bedienungshilfen „Local Translator“ einschalten. Nach jedem neuen Bauen muss die
-Freigabe erneuert werden, weil die App nicht mit einem Apple-Konto signiert ist.
+Shortcut: `⌃⌥T`. It also helps in apps where the button does not appear; the text
+is then briefly read through the clipboard, which is restored afterwards.
 
-Tastenkürzel: `⌃⌥T`. Es hilft auch in Apps, in denen der Knopf nicht erscheint;
-dann wird der Text kurz über die Zwischenablage gelesen und diese danach
-wiederhergestellt.
+## Building on Windows
 
-## Windows
-
-Ab Windows 10 22H2, mit [Ollama](https://ollama.com/download). Zum Bauen
-braucht es [Go](https://go.dev/dl/) ab 1.24; der C#-Compiler gehört zu Windows:
+Needs [Ollama](https://ollama.com/download) and [Go](https://go.dev/dl/) 1.24 or later; the C# compiler is part of Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 & "$env:LOCALAPPDATA\Programs\Local Translator\LocalTranslator.exe"
 ```
 
-Danach unten rechts in der Taskleiste auf das T-Symbol klicken (rechte
-Maustaste) und einmal „Download selected model“ wählen. Für das andere Modell
-zuerst dieses anklicken und dann noch einmal herunterladen.
+Shortcut: `Ctrl+Alt+T`. If an app does not respond, the text is briefly read
+through the clipboard, as on the Mac. It does not work in programs that run as
+administrator.
 
-Tastenkürzel: `Strg+Alt+T`. Antwortet eine App nicht, wird der Text wie auf dem
-Mac kurz über die Zwischenablage gelesen. In Programmen, die als Administrator
-laufen, geht es nicht.
+## Building the downloads
 
-## Aufbau
+`./release.sh windows mac` builds `LocalTranslator-Setup.exe` and
+`LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
+everything else, `nix develop` provides the tools.
 
-- `main.go`, `internal/core`: Kern für alle Systeme (Sprache erkennen, übersetzen)
-- `gnome/`: GNOME-Shell-Erweiterung
-- `macos/`: Menüleisten-App
-- `windows/`: App für den Infobereich der Taskleiste
-- `nix/`, `flake.nix`: Pakete und NixOS-Modul
+GitLab runs the same commands for every push (`.gitlab-ci.yml`), and a tag such as
+`v1.0` publishes a release. Its free plan has no Macs: build the Mac app yourself
+and add it with `glab release upload v1.0 dist/LocalTranslator.dmg`, or set the CI
+variable `MAC_RUNNER` to the tag of a Mac runner.
 
-Modelle: `translategemma:4b` (schneller, rund 3,3 GB) und `translategemma:12b`
-(genauer, rund 8,1 GB, braucht deutlich mehr Speicher). Voreingestellt ist auf dem
-Mac 12B, sonst 4B. Umschalten geht im Menü der App, im Terminal mit `--model`.
-Die Umgebungsvariable `LOCAL_TRANSLATOR_MODEL` ändert die Voreinstellung.
+## Structure
+
+- `main.go`, `internal/core`: core for all systems (detects languages, translates)
+- `gnome/`: GNOME Shell extension
+- `macos/`: menu bar app
+- `windows/`: app for the notification area of the taskbar
+- `nix/`, `flake.nix`: packages and NixOS module
+
+Models: `translategemma:4b` (faster, about 3.3 GB) and `translategemma:12b` (more
+accurate, about 8.1 GB, needs much more memory). The default is 12B on Macs
+with at least 16 GB of memory and 4B elsewhere. Switch in the menu of the app, or with `--model` in the
+terminal. The environment variable `LOCAL_TRANSLATOR_MODEL` changes the default.
 
 Tests: `go test ./...`
+
+## License
+
+Copyright (C) 2026 Matteo Bittner
+
+Local Translator is free software: you can redistribute it and/or modify it under
+the terms of the [GNU General Public License](LICENSE) as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version (`GPL-3.0-or-later`). It comes without any warranty.
+
+The licenses of the libraries it uses are in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Anyone who passes on the
+finished app must include both files and the source code.
+
+The models are not part of this project; TranslateGemma is subject to the
+[Gemma Terms of Use](https://ai.google.dev/gemma/terms).

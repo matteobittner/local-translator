@@ -26,5 +26,8 @@ stdenvNoCC.mkDerivation rec {
     runHook postInstall
   '';
   passthru.extensionUuid = "local-translator@local";
-  meta.description = "Übersetzt markierten Text in GNOME";
+  meta = {
+    description = "Translates selected text in GNOME";
+    license = lib.licenses.gpl3Plus;
+  };
 }
