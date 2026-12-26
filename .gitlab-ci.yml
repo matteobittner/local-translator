@@ -1,5 +1,10 @@
-# The work is done by release.sh, flake.nix and windows/check.ps1, which run the
-# same way on your own computer.
+# test  >  build  >  verify  >  publish
+#
+# The stages show what a job is for. `needs` says what it really waits for, so
+# everything without a need starts right away. The work itself is done by release.sh,
+# flake.nix and windows/check.ps1, which run the same way on your own computer.
+stages: [test, build, verify, publish]
+
 default:
   image: nixos/nix
   interruptible: true
@@ -7,10 +12,9 @@ default:
 variables:
   NIX_CONFIG: "experimental-features = nix-command flakes"
 
-stages: [build, check, release]
-
 test:
-  stage: build
+  stage: test
+  needs: []
   script: nix develop -c ./release.sh test
   coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
   artifacts:
@@ -18,35 +22,44 @@ test:
 
 nixos:
   stage: build
+  needs: []
   script: nix flake check -L
 
 windows:
   stage: build
+  needs: []
   script: nix develop -c ./release.sh windows
   artifacts: { paths: [dist/], expire_in: 1 week }
 
+# GitLab's free plan has no Macs, see README.md.
 mac:
   stage: build
-  tags: [$MAC_RUNNER]
+  needs: []
   rules: [{ if: $MAC_RUNNER }]
+  tags: [$MAC_RUNNER]
   script: ./release.sh mac
   artifacts: { paths: [dist/], expire_in: 1 week }
 
+# Installs, starts and uninstalls the finished app on a real Windows.
 windows-check:
-  stage: check
+  stage: verify
   needs: [windows]
   tags: [saas-windows-medium-amd64]
   script: powershell -ExecutionPolicy Bypass -File windows\check.ps1
   artifacts: { paths: [screenshots/], when: always, expire_in: 1 week }
 
+# Publishes the downloads of a version tag, once everything else has passed.
 release:
-  stage: release
+  stage: publish
+  needs: [test, nixos, windows, windows-check, { job: mac, optional: true }]
   rules: [{ if: $CI_COMMIT_TAG }]
   variables: { GLAB_ENABLE_CI_AUTOLOGIN: "true" }
   script: nix shell nixpkgs#glab -c glab release create "$CI_COMMIT_TAG" dist/* --use-package-registry
 
+# The download page. It is not built from the apps, so it waits for nothing.
 pages:
-  stage: release
+  stage: publish
+  needs: []
   rules: [{ if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH }]
   script: echo "The download page is ready."
   pages: { publish: website }
