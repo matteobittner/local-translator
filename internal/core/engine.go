@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"runtime"
 	"strings"
 	"unicode/utf8"
 )
@@ -16,8 +17,9 @@ import (
 const (
 	DefaultHost  = "http://127.0.0.1:11434"
 	DefaultModel = "translategemma:4b"
-	MaxRunes     = 8000 // longest text accepted in one go
-	chunkRunes   = 1200 // the model is trained on inputs of about 2000 tokens
+	MacModel     = "translategemma:12b" // more accurate, about three times slower
+	MaxRunes     = 8000                 // longest text accepted in one go
+	chunkRunes   = 1200                 // the model is trained on inputs of about 2000 tokens
 )
 
 // Error carries a stable code for the user interfaces and a German message.
@@ -45,6 +47,9 @@ func NewEngine(host, model string) *Engine {
 	}
 	if model == "" {
 		model = DefaultModel
+		if runtime.GOOS == "darwin" {
+			model = MacModel
+		}
 	}
 	if !strings.Contains(host, "://") {
 		host = "http://" + host

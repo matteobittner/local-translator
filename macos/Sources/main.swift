@@ -63,7 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(.leftMouseDown) { [weak self] _ in
             self?.mouseDown = NSEvent.mouseLocation
             self?.button.hide()
-            self?.result.hide()
+            // The model can take ten seconds to load; a click must not cancel that.
+            if self?.result.isTranslating == false { self?.result.hide() }
         }
         add(.leftMouseUp) { [weak self] event in
             guard let self, Settings.showButton, Selection.isTrusted else { return }
@@ -87,7 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let point = button.isVisible
             ? NSPoint(x: button.frame.minX, y: button.frame.maxY) : NSEvent.mouseLocation
         button.hide()
-        guard Selection.isTrusted else { return Selection.askForPermission() }
+        guard Selection.isTrusted else {
+            Selection.askForPermission()
+            result.show(message: "Die Freigabe fehlt. Bitte unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen „Uebersetzer“ einschalten und die App neu starten.", at: point)
+            return
+        }
         if let text = Selection.marked() {
             result.show(text, at: point)
         } else {

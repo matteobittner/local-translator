@@ -1,8 +1,8 @@
 # Lokaler Übersetzer
 
 Text markieren, auf den kleinen Knopf klicken, Übersetzung lesen. Alles läuft
-auf dem eigenen Computer: Das Modell TranslateGemma 4B übersetzt über Ollama,
-kein Text geht ins Internet.
+auf dem eigenen Computer: Das Modell TranslateGemma übersetzt über Ollama
+(12B auf dem Mac, 4B unter NixOS), kein Text geht ins Internet.
 
 Hauptsprachen: Deutsch, Englisch, Spanisch, Italienisch, Japanisch, Koreanisch,
 Norwegisch (Bokmål), Russisch. Dazu kommen 31 weitere in der Liste.
@@ -49,6 +49,8 @@ cd uebersetzer
 open ~/Applications/Uebersetzer.app
 ```
 
+`setup` lädt das Modell (rund 8,1 GB).
+
 Beim ersten Start unter Systemeinstellungen > Datenschutz & Sicherheit >
 Bedienungshilfen „Uebersetzer“ einschalten. Nach jedem neuen Bauen muss die
 Freigabe erneuert werden, weil die App nicht mit einem Apple-Konto signiert ist.
@@ -65,6 +67,7 @@ wiederhergestellt.
 - `nix/`, `flake.nix`: Pakete und NixOS-Modul
 
 Anderes Modell: Umgebungsvariable `UEBERSETZER_MODEL`, zum Beispiel
+`translategemma:4b` (schneller, braucht weniger Speicher) oder
 `translategemma:12b` (genauer, braucht deutlich mehr Speicher).
 
 Tests: `go test ./...`
