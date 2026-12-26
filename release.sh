@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: ./release.sh test | windows | mac | android ...
+# Usage: ./release.sh test | windows | linux | mac | android ...
 # Builds the finished downloads into dist/. Needs Go; for Windows also the .NET SDK
-# and NSIS (all in `nix develop`), for the Mac app a Mac with an Apple chip and the
+# and NSIS, for Linux nfpm and glib (all in `nix develop`), for the Mac app a Mac with an Apple chip and the
 # Xcode Command Line Tools; for Android a JDK and the Android SDK 36 in $ANDROID_HOME.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -38,6 +38,16 @@ run_windows() {
   dotnet build "$work/cs/LocalTranslator.csproj" -c Release -o "$work/out" --nologo -v quiet
   cp "$work/out/LocalTranslator.exe" "$work/win/"
   makensis -V2 "-DFILES=$work/win" "-DOUT=$PWD/dist/LocalTranslator-Setup.exe" windows/installer.nsi
+}
+
+run_linux() {
+  add_legal "$work/linux/doc"
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$work/linux/local-translator" .
+  cp -R gnome/local-translator@local "$work/linux/extension"
+  glib-compile-schemas --strict "$work/linux/extension/schemas"
+  for format in deb rpm; do
+    FILES="$work/linux" nfpm package --config linux/nfpm.yaml --packager $format --target "dist/LocalTranslator.$format"
+  done
 }
 
 run_mac() {

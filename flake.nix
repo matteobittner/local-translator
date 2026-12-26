@@ -14,9 +14,9 @@
         default = local-translator;
       });
 
-      # Everything release.sh needs for the tests and the Windows app.
+      # Everything release.sh needs for the tests, the Windows app and the Linux packages.
       devShells = forAll (pkgs: {
-        default = pkgs.mkShell { packages = with pkgs; [ git go dotnet-sdk_10 nsis ]; };
+        default = pkgs.mkShell { packages = with pkgs; [ git go dotnet-sdk_10 nsis nfpm glib ]; };
       });
 
       checks = forAll (pkgs: self.packages.${pkgs.stdenv.hostPlatform.system} // {

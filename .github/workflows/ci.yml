@@ -54,6 +54,15 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: windows, path: dist/LocalTranslator-Setup.exe, if-no-files-found: error }
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop -c ./release.sh linux
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: dist/LocalTranslator.*, if-no-files-found: error }
+
   # GitHub often has no Mac with an Apple chip free, so only mac-check waits for one.
   mac:
     runs-on: macos-15-intel
@@ -89,6 +98,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: windows-screenshots, path: screenshots }
+
+  linux-check:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["debian:13", "ubuntu:26.04", "fedora:44", "fedora:45"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: linux, path: dist }
+      - run: ./linux/check.sh
 
   mac-check:
     needs: mac
@@ -131,12 +154,12 @@ jobs:
   # Publishes the downloads of a version tag, once everything else has passed.
   release:
     if: github.ref_type == 'tag'
-    needs: [test, nixos, windows-check, mac-check, android-check]
+    needs: [test, nixos, windows-check, linux-check, mac-check, android-check]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { pattern: "{mac,windows,android}", path: dist, merge-multiple: true }
+        with: { pattern: "{mac,windows,linux,android}", path: dist, merge-multiple: true }
       - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
         env: { GH_TOKEN: "${{ github.token }}" }

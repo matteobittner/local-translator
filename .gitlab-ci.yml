@@ -31,6 +31,12 @@ windows:
   script: nix develop -c ./release.sh windows
   artifacts: { paths: [dist/], expire_in: 1 week }
 
+linux:
+  stage: build
+  needs: []
+  script: nix develop -c ./release.sh linux
+  artifacts: { paths: [dist/], expire_in: 1 week }
+
 android:
   stage: build
   needs: []
@@ -55,10 +61,18 @@ windows-check:
   script: powershell -ExecutionPolicy Bypass -File windows\check.ps1
   artifacts: { paths: [screenshots/], when: always, expire_in: 1 week }
 
+# Installs the packages and starts GNOME with the extension.
+linux-check:
+  stage: verify
+  needs: [linux]
+  image: $SYSTEM
+  parallel: { matrix: [{ SYSTEM: ["debian:13", "ubuntu:26.04", "fedora:44", "fedora:45"] }] }
+  script: ./linux/check.sh
+
 # Publishes the downloads of a version tag, once everything else has passed.
 release:
   stage: publish
-  needs: [test, nixos, windows, windows-check, android, { job: mac, optional: true }]
+  needs: [test, nixos, windows, windows-check, linux, linux-check, android, { job: mac, optional: true }]
   rules: [{ if: $CI_COMMIT_TAG }]
   variables: { GLAB_ENABLE_CI_AUTOLOGIN: "true" }
   script: nix shell nixpkgs#glab -c glab release create "$CI_COMMIT_TAG" dist/* --use-package-registry

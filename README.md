@@ -9,10 +9,13 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 
 ### ⬇ [Download for Windows](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe)
 
+### ⬇ Download for Linux: [Debian and Ubuntu (.deb)](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.deb) or [Fedora (.rpm)](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.rpm)
+
 ### ⬇ [Download for Android](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.apk)
 
 The download starts right away. Then follow the few steps for [Mac](#mac-apple-chip-macos-13-or-later),
-[Windows](#windows-10-22h2-or-later) or [Android](#android-11-or-later).
+[Windows](#windows-10-22h2-or-later), [Linux](#debian-ubuntu-and-fedora-with-gnome)
+or [Android](#android-11-or-later).
 
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
@@ -37,6 +40,23 @@ Download the file above and open it. A computer needs about 15 GB of free disk s
    **More info**, then **Run anyway**. It appears because the app is not signed.
 2. Click **Install**, then **Finish**.
 3. A small window guides you through the rest.
+
+### Debian, Ubuntu and Fedora with GNOME
+
+For Debian 13, Ubuntu 26.04 and Fedora 44 or later, on a PC with an Intel or AMD
+processor. Older versions have a GNOME before 48; there, only the command
+`local-translator` works. In a terminal, in the folder with the download:
+
+1. Install the package, and Ollama with it:
+   - Debian and Ubuntu: `sudo apt install ./LocalTranslator.deb`, then
+     [install Ollama](https://ollama.com/download/linux).
+   - Fedora: `sudo dnf install ./LocalTranslator.rpm ollama`, then
+     `sudo systemctl enable --now ollama`.
+2. Download the model (3.3 GB): `local-translator setup`
+3. Log out and back in, so that GNOME finds the extension. Then turn it on:
+   `gnome-extensions enable local-translator@local`
+
+Select text and click the small button, or press `Super + T`.
 
 ### Android (11 or later)
 
@@ -141,8 +161,8 @@ administrator.
 
 ## Building the downloads
 
-`./release.sh windows mac` builds `LocalTranslator-Setup.exe` and
-`LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
+`./release.sh windows linux mac` builds `LocalTranslator-Setup.exe`,
+`LocalTranslator.deb`, `LocalTranslator.rpm` and `LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
 everything else, `nix develop` provides the tools.
 
 GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
@@ -160,6 +180,7 @@ without it nobody can update the app. Other builds use a throwaway key.
 
 - `main.go`, `internal/core`: core for all systems (detects languages, translates)
 - `gnome/`: GNOME Shell extension
+- `linux/`: packages for Debian, Ubuntu and Fedora
 - `macos/`: menu bar app
 - `android/`: Android app, runs the model with [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - `windows/`: app for the notification area of the taskbar

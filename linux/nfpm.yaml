@@ -1,0 +1,19 @@
+# The .deb and .rpm packages, built by `./release.sh linux` with https://nfpm.goreleaser.com
+name: local-translator
+arch: amd64
+version: "1.1"
+section: utils
+maintainer: Matteo Bittner <matteo@bittner.it>
+description: |
+  Translates selected text locally with TranslateGemma and Ollama.
+  Contains the program and the GNOME Shell extension (GNOME 48 to 51).
+homepage: https://gitlab.com/matteo-bittner/local-translator
+license: GPL-3.0-or-later
+recommends: [gnome-shell]
+overrides:
+  rpm:
+    recommends: [gnome-shell, ollama] # Debian and Ubuntu have no package for Ollama
+contents:
+  - { src: "${FILES}/local-translator", dst: /usr/bin/local-translator }
+  - { src: "${FILES}/extension", dst: "/usr/share/gnome-shell/extensions/local-translator@local", type: tree }
+  - { src: "${FILES}/doc", dst: /usr/share/doc/local-translator, type: tree }
