@@ -23,9 +23,8 @@ run_test() {
   go vet ./...
   mkdir -p dist
   go test -coverpkg=./... -coverprofile=dist/coverage.out ./...
-  go run github.com/boumenot/gocover-cobertura@v1.6.0 <dist/coverage.out >dist/coverage.xml
   go tool cover -func=dist/coverage.out | grep -v '\s100.0%$' || true # what still needs tests
-  go tool cover -func=dist/coverage.out | tail -1 | tee dist/total      # GitLab reads the figure from this line
+  go tool cover -func=dist/coverage.out | tail -1 | tee dist/total
   grep -q '\s100.0%$' dist/total
 }
 
@@ -99,8 +98,8 @@ run_android() {
   export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-for-testing}"
   if [ -n "${ANDROID_KEY:-}" ]; then
     base64 -d <<<"$ANDROID_KEY" >"$app/key"
-  elif [ -n "${CI_COMMIT_TAG:-}" ] || [ "${GITHUB_REF_TYPE:-}" = tag ]; then
-    echo "A release needs the signing key in the CI variables ANDROID_KEY and ANDROID_KEY_PASSWORD." >&2
+  elif [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+    echo "A release needs the signing key in the GitHub secrets ANDROID_KEY and ANDROID_KEY_PASSWORD." >&2
     exit 1
   else
     keytool -genkeypair -keystore "$app/key" -storepass:env ANDROID_KEY_PASSWORD -alias key -keyalg RSA \

@@ -1,8 +1,7 @@
-# test  >  build  >  verify  >  publish
+# test, nixos, build  >  check  >  release
 #
-# The same as .gitlab-ci.yml, but on all target platforms. `needs` says what a job
-# really waits for. The work itself is done by release.sh, flake.nix and the check
-# scripts, which run the same way on your own computer.
+# Each job runs once per system of its matrix. The work itself is done by release.sh,
+# flake.nix and the check scripts, which run the same way on your own computer.
 name: CI
 
 on:
@@ -45,116 +44,78 @@ jobs:
       - uses: cachix/install-nix-action@v32
       - run: nix flake check -L
 
-  windows:
-    runs-on: ubuntu-latest
+  build:
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows, runner: ubuntu-latest, tools: nix }
+          - { os: linux, runner: ubuntu-latest, tools: nix }
+          - { os: android, runner: ubuntu-latest }
+          - { os: mac, runner: macos-15-intel, tools: go } # Intel Macs are free more often
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v32
-      - run: nix develop -c ./release.sh windows
-      - uses: actions/upload-artifact@v7
-        with: { name: windows, path: dist/LocalTranslator-Setup.exe, if-no-files-found: error }
-
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v32
-      - run: nix develop -c ./release.sh linux
-      - uses: actions/upload-artifact@v7
-        with: { name: linux, path: dist/LocalTranslator.*, if-no-files-found: error }
-
-  # GitHub often has no Mac with an Apple chip free, so only mac-check waits for one.
-  mac:
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - if: matrix.tools == 'nix'
+        uses: cachix/install-nix-action@v32
+      - if: matrix.tools == 'go'
+        uses: actions/setup-go@v7
         with: { go-version: stable }
-      - run: ./release.sh mac
-        env: { ARCH: arm64 }
-      - uses: actions/upload-artifact@v7
-        with: { name: mac, path: dist/LocalTranslator.pkg, if-no-files-found: error }
-
-  android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: ./release.sh android
+      - run: ${{ matrix.tools == 'nix' && 'nix develop -c' || '' }} ./release.sh ${{ matrix.os }}
         env:
-          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ARCH: arm64 # of the Mac app
+          ANDROID_KEY: ${{ matrix.os == 'android' && secrets.ANDROID_KEY || '' }}
+          ANDROID_KEY_PASSWORD: ${{ matrix.os == 'android' && secrets.ANDROID_KEY_PASSWORD || '' }}
       - uses: actions/upload-artifact@v7
-        with: { name: android, path: dist/LocalTranslator.apk, if-no-files-found: error }
+        with: { name: "${{ matrix.os }}", path: dist/LocalTranslator*, if-no-files-found: error }
 
   # Install, start and remove the finished apps on real computers and simulated phones.
-  windows-check:
-    needs: windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: windows, path: dist }
-      - run: powershell -ExecutionPolicy Bypass -File windows/check.ps1
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: windows-screenshots, path: screenshots }
-
-  linux-check:
-    needs: linux
+  check:
+    name: check (${{ matrix.os }} ${{ matrix.version }})
+    needs: build
+    if: ${{ !cancelled() }} # one failed build does not keep the other systems from being checked
     strategy:
       fail-fast: false
       matrix:
-        system: ["debian:13", "ubuntu:26.04", "fedora:44", "fedora:45"]
-    runs-on: ubuntu-latest
-    container: ${{ matrix.system }}
+        include:
+          - { os: windows, version: latest, runner: windows-latest, run: powershell -ExecutionPolicy Bypass -File windows/check.ps1 }
+          - { os: mac, version: "15", runner: macos-15, run: ./macos/check.sh }
+          - { os: linux, version: "debian:13", runner: ubuntu-latest, container: "debian:13", run: ./linux/check.sh }
+          - { os: linux, version: "ubuntu:26.04", runner: ubuntu-latest, container: "ubuntu:26.04", run: ./linux/check.sh }
+          - { os: linux, version: "fedora:44", runner: ubuntu-latest, container: "fedora:44", run: ./linux/check.sh }
+          - { os: linux, version: "fedora:45", runner: ubuntu-latest, container: "fedora:45", run: ./linux/check.sh }
+          - { os: android, version: "11", runner: ubuntu-latest, api-level: 30 } # the oldest supported one
+          - { os: android, version: "15", runner: ubuntu-latest, api-level: 35 }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: linux, path: dist }
-      - run: ./linux/check.sh
-
-  mac-check:
-    needs: mac
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: mac, path: dist }
-      - run: ./macos/check.sh
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: mac-screenshots, path: screenshots }
-
-  android-check:
-    needs: android
-    strategy:
-      fail-fast: false
-      matrix:
-        api-level: [30, 35] # the oldest supported Android (11) and a recent one (15)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: android, path: dist }
+        with: { name: "${{ matrix.os }}", path: dist }
+      - if: matrix.run
+        run: ${{ matrix.run }}
       - name: Allow the emulator to use the processor directly
+        if: matrix.os == 'android'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - if: matrix.os == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           script: ./android/check.sh
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: "android-screenshots-${{ matrix.api-level }}", path: screenshots }
+      - if: always() && matrix.os != 'linux'
+        uses: actions/upload-artifact@v7
+        with: { name: "screenshots-${{ matrix.os }}-${{ matrix.version }}", path: screenshots }
 
   # Publishes the downloads of a version tag, once everything else has passed.
   release:
     if: github.ref_type == 'tag'
-    needs: [test, nixos, windows-check, linux-check, mac-check, android-check]
+    needs: [test, nixos, build, check]
     runs-on: ubuntu-latest
     permissions:
       contents: write

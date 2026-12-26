@@ -171,14 +171,12 @@ administrator.
 `LocalTranslator.deb`, `LocalTranslator.rpm` and `LocalTranslator.pkg` into `dist/`. The Mac app can only be built on a Mac. For
 everything else, `nix develop` provides the tools.
 
-GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
-commands for every push, and a tag such as `v1.1` publishes a release on each.
-GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so add
-the file there with `glab release upload v1.1 LocalTranslator.pkg --use-package-registry`, or set the CI
-variable `MAC_RUNNER` to the tag of a Mac runner.
+GitHub Actions (`.github/workflows/ci.yml`) runs the same commands for every push:
+it tests, builds and tries out the apps on all systems. A tag such as `v1.2` also
+publishes a release on GitHub.
 
 `./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android
-SDK 36, but no Gradle. For a release, the CI variables `ANDROID_KEY` (the keystore
+SDK 36, but no Gradle. For a release, the GitHub secrets `ANDROID_KEY` (the keystore
 in base64) and `ANDROID_KEY_PASSWORD` must be set; keep a copy of the key, because
 without it nobody can update the app. Other builds use a throwaway key.
 

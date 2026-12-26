@@ -1,5 +1,5 @@
 # Installs the finished setup program, starts the app, takes pictures of its
-# windows and uninstalls it. Used by GitLab; do not run it where the app is in use.
+# windows and uninstalls it. Used by GitHub; do not run it where the app is in use.
 $ErrorActionPreference = 'Stop'
 $dir = "$env:LOCALAPPDATA\Programs\Local Translator"
 function Assert($ok, $what) { if (-not $ok) { throw "Failed: $what" }; Write-Host "ok: $what" }
