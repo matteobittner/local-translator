@@ -12,6 +12,9 @@ stages: [build, check, release]
 test:
   stage: build
   script: nix develop -c ./release.sh test
+  coverage: '/total:\s+\(statements\)\s+(\d+\.\d+)%/'
+  artifacts:
+    reports: { coverage_report: { coverage_format: cobertura, path: dist/coverage.xml } }
 
 nixos:
   stage: build
