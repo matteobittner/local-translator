@@ -14,7 +14,7 @@ SSH-Schlüssel, der bei GitLab hinterlegt ist (Test: `ssh -T git@gitlab.com`).
 In der eigenen `flake.nix` eintragen:
 
 ```nix
-inputs.local-translator.url = "git+ssh://git@gitlab.com/matteo-bittner/uebersetzer.git";
+inputs.local-translator.url = "git+ssh://git@gitlab.com/matteo-bittner/local-translator.git";
 inputs.local-translator.inputs.nixpkgs.follows = "nixpkgs";
 
 # bei den modules des Systems:
@@ -49,7 +49,7 @@ Braucht [Ollama](https://ollama.com/download), die Xcode Command Line Tools
 (`xcode-select --install`) und [Go](https://go.dev/dl/) ab 1.24.
 
 ```sh
-git clone git@gitlab.com:matteo-bittner/uebersetzer.git local-translator
+git clone git@gitlab.com:matteo-bittner/local-translator.git
 cd local-translator
 ./macos/build.sh
 ~/Applications/"Local Translator.app"/Contents/Resources/local-translator setup
