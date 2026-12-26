@@ -24,7 +24,7 @@ public final class TranslateActivity extends Activity {
     private Spinner from, to; // "from" starts with an extra entry for "not known yet"
     private TextView result;
     private Button copy, replace;
-    private Ollama running;
+    private Engine running;
     private int shownFrom = -1, shownTo = -1; // positions of the translation on screen
 
     @Override protected void onCreate(Bundle state) {
@@ -90,8 +90,8 @@ public final class TranslateActivity extends Activity {
     }
 
     private void start() {
-        if (settings.host().isEmpty()) {
-            finished("Please open the Local Translator app once and enter the address of your computer.", false);
+        if (settings.onPhone() ? !new Model(this).file().exists() : settings.host().isEmpty()) {
+            finished("Please open the Local Translator app once to set it up.", false);
             return;
         }
         if (text.trim().isEmpty()) {
@@ -139,7 +139,7 @@ public final class TranslateActivity extends Activity {
             return;
         }
         working();
-        Ollama request = new Ollama(settings.host(), settings.model());
+        Engine request = Engine.create(this, settings);
         running = request;
         StringBuffer translation = new StringBuffer();
         new Thread(() -> {
@@ -149,7 +149,7 @@ public final class TranslateActivity extends Activity {
                     String soFar = translation.append(part).toString();
                     runOnUiThread(() -> { if (running == request) result.setText(soFar); });
                 });
-            } catch (Ollama.Failure e) {
+            } catch (Engine.Failure e) {
                 failure = e.getMessage();
             }
             String message = failure == null ? translation.toString() : failure;

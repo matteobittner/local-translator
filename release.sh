@@ -47,20 +47,32 @@ run_mac() {
 }
 
 run_android() {
+  local llama=b13723 # with a new version, also change the checksum below
   local app="$work/android" sdk="$ANDROID_HOME/platforms/android-36/android.jar" tools
   tools=$(ls -d "$ANDROID_HOME"/build-tools/36.* | tail -1)
   add_legal "$app/assets"
   sed -nE 's/^[[:space:]]+\{"(..)", "([^"]+)", (true|false)\},$/\1=\2/p' internal/core/languages.go >"$app/assets/languages.txt"
   [ "$(wc -l <"$app/assets/languages.txt")" -eq 39 ]
 
+  # The engine that runs the model on the phone. Android only unpacks files named lib*.so.
+  local engine="$app/llama-$llama" lib="$app/lib/arm64-v8a"
+  curl -fsSL -o "$app/llama.tar.gz" \
+    "https://github.com/ggml-org/llama.cpp/releases/download/$llama/llama-$llama-bin-android-arm64.tar.gz"
+  echo "6847de4d0acd0a1f258879e99e3eaf6e299478360b0abc6ff1071e5b4c393104  $app/llama.tar.gz" | shasum -a 256 -c -
+  tar xzf "$app/llama.tar.gz" -C "$app"
+  mkdir -p "$lib"
+  cp "$engine/llama-server" "$lib/libllama-server.so"
+  cp "$engine"/lib{llama-server-impl,llama-common,llama,mtmd,ggml,ggml-base}.so "$engine"/libggml-cpu-*.so "$lib/"
+  cp "$engine/LICENSE" "$app/assets/LICENSE-llama.cpp.txt"
+
   javac -encoding UTF-8 -d "$app/test" android/src/local/translator/Splitter.java android/test/local/translator/*.java
   java -cp "$app/test" local.translator.SplitterTest
 
   javac -encoding UTF-8 --release 11 -cp "$sdk" -d "$app/classes" android/src/local/translator/*.java
-  "$tools/d8" --release --min-api 29 --lib "$sdk" --output "$app" "$app"/classes/local/translator/*.class
+  "$tools/d8" --release --min-api 30 --lib "$sdk" --output "$app" "$app"/classes/local/translator/*.class
   "$tools/aapt2" compile --dir android/res -o "$app/res.zip"
   "$tools/aapt2" link -I "$sdk" --manifest android/AndroidManifest.xml -A "$app/assets" -o "$app/app.apk" "$app/res.zip"
-  zip -qj "$app/app.apk" "$app/classes.dex"
+  (cd "$app" && zip -qr app.apk classes.dex lib)
   "$tools/zipalign" -f 4 "$app/app.apk" "$app/aligned.apk"
 
   # Android only updates an app that is signed with the same key as before.
