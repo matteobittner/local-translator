@@ -11,6 +11,7 @@ buildGoModule {
   ldflags = [ "-s" "-w" ];
   meta = {
     description = "Übersetzt Text mit einem lokalen Modell";
+    license = lib.licenses.gpl3Plus;
     mainProgram = "local-translator";
   };
 }

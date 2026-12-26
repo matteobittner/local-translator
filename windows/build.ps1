@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $out = Join-Path $env:LOCALAPPDATA 'Programs\Local Translator'
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 New-Item -ItemType Directory -Force $out | Out-Null
+Copy-Item "$PSScriptRoot\..\LICENSE", "$PSScriptRoot\..\THIRD_PARTY_LICENSES.txt" $out
 
 Push-Location (Split-Path $PSScriptRoot)
 try {

@@ -99,3 +99,18 @@ Mac 12B, sonst 4B. Umschalten geht im Menü der App, im Terminal mit `--model`.
 Die Umgebungsvariable `LOCAL_TRANSLATOR_MODEL` ändert die Voreinstellung.
 
 Tests: `go test ./...`
+
+## Lizenz
+
+Copyright (C) 2026 Matteo Bittner
+
+Local Translator ist freie Software unter der
+[GNU General Public License](LICENSE), Version 3 oder (nach deiner Wahl) jeder
+späteren Version (`GPL-3.0-or-later`). Es gibt keinerlei Gewährleistung.
+
+Die Lizenzen der verwendeten Bibliotheken stehen in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Wer die fertige App
+weitergibt, muss beide Dateien und den Quellcode mitgeben.
+
+Die Modelle gehören nicht zu diesem Projekt; für TranslateGemma
+gelten die [Gemma-Nutzungsbedingungen](https://ai.google.dev/gemma/terms).

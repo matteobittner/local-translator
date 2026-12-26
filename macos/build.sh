@@ -7,6 +7,7 @@ app="build/Local Translator.app"
 rm -rf build
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
+cp ../LICENSE ../THIRD_PARTY_LICENSES.txt "$app/Contents/Resources/"
 
 if [ -x ../dist/local-translator-darwin-arm64 ] && [ "$(uname -m)" = arm64 ]; then
   cp ../dist/local-translator-darwin-arm64 "$app/Contents/Resources/local-translator"
