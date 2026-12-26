@@ -112,9 +112,10 @@ administrator.
 `LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
 everything else, `nix develop` provides the tools.
 
-GitLab runs the same commands for every push (`.gitlab-ci.yml`), and a tag such as
-`v1.0` publishes a release. Its free plan has no Macs: build the Mac app yourself
-and add it with `glab release upload v1.0 dist/LocalTranslator.dmg`, or set the CI
+GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
+commands for every push, and a tag such as `v1.0` publishes a release on each.
+GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so add
+the file there with `glab release upload v1.0 LocalTranslator.dmg`, or set the CI
 variable `MAC_RUNNER` to the tag of a Mac runner.
 
 ## Structure

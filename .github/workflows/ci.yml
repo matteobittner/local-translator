@@ -1,0 +1,103 @@
+# test  >  build  >  verify  >  publish
+#
+# The same as .gitlab-ci.yml, but on all target platforms. `needs` says what a job
+# really waits for. The work itself is done by release.sh, flake.nix and the check
+# scripts, which run the same way on your own computer.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable }
+      - run: ./release.sh test | tee -a "$GITHUB_STEP_SUMMARY"
+
+  nixos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix flake check -L
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop -c ./release.sh windows
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/LocalTranslator-Setup.exe, if-no-files-found: error }
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable }
+      - run: ./release.sh mac
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: dist/LocalTranslator.dmg, if-no-files-found: error }
+
+  # Install, start and remove the finished apps on real computers.
+  windows-check:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: dist }
+      - run: powershell -ExecutionPolicy Bypass -File windows/check.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-screenshots, path: screenshots }
+
+  mac-check:
+    needs: mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: mac, path: dist }
+      - run: ./macos/check.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: mac-screenshots, path: screenshots }
+
+  # Publishes the downloads of a version tag, once everything else has passed.
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, nixos, windows-check, mac-check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "{mac,windows}", path: dist, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
