@@ -11,10 +11,12 @@ ok() { echo "ok: $1"; }
 if command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
-  apt-get install -y -qq --no-install-recommends ./dist/LocalTranslator.deb gnome-shell dbus-daemon libgl1-mesa-dri >/dev/null
+  apt-get install -y -qq --no-install-recommends ./dist/LocalTranslator.deb \
+    gnome-shell dbus-daemon libgl1-mesa-dri xwayland python3-dbusmock >/dev/null
   remove() { apt-get remove -y -qq local-translator >/dev/null; }
 else
-  dnf install -y -q --setopt=install_weak_deps=False ./dist/LocalTranslator.rpm gnome-shell dbus-daemon mesa-dri-drivers >/dev/null 2>&1
+  dnf install -y -q --setopt=install_weak_deps=False ./dist/LocalTranslator.rpm \
+    gnome-shell dbus-daemon mesa-dri-drivers python3-dbusmock >/dev/null 2>&1
   remove() { dnf remove -y -q local-translator >/dev/null; }
 fi
 ok "installed on $(. /etc/os-release; echo "$PRETTY_NAME")"
@@ -25,6 +27,9 @@ ok "program runs"
 
 mkdir -p /run/dbus
 dbus-daemon --system --fork
+# GNOME needs the login service, which containers do not have. This is a stand-in.
+python3 -m dbusmock --system --template logind >/tmp/logind.log 2>&1 &
+sleep 2
 XDG_RUNTIME_DIR=$(mktemp -d)
 export XDG_RUNTIME_DIR ID=$id
 dbus-run-session -- bash -c '
@@ -35,9 +40,9 @@ dbus-run-session -- bash -c '
   sleep 3
   gnome-extensions info "$ID"
   kill %1
-' | tee /tmp/info || true
+' 2>/tmp/session.log | tee /tmp/info || true
 if ! grep -qE "State: (ACTIVE|ENABLED)" /tmp/info || grep -E "local-translator: |JS ERROR.*local-translator" /tmp/gnome.log; then
-  tail -60 /tmp/gnome.log >&2
+  tail -n 60 /tmp/logind.log /tmp/session.log /tmp/gnome.log >&2
   exit 1
 fi
 ok "GNOME runs the extension"
