@@ -14,7 +14,7 @@ ok "installed, signature is intact"
 
 [ "$("$core" languages | python3 -c 'import json, sys; print(len(json.load(sys.stdin)))')" = 39 ]
 ok "knows 39 languages"
-"$core" check --json | grep -q '"code":"no_engine"'
+("$core" check --json || true) | grep -q '"code":"no_engine"'
 ok "notices that Ollama is missing"
 
 sleep 10

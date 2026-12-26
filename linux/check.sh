@@ -14,13 +14,13 @@ if command -v apt-get >/dev/null; then
   apt-get install -y -qq --no-install-recommends ./dist/LocalTranslator.deb gnome-shell dbus-daemon libgl1-mesa-dri >/dev/null
   remove() { apt-get remove -y -qq local-translator >/dev/null; }
 else
-  dnf install -y -q --setopt=install_weak_deps=False ./dist/LocalTranslator.rpm gnome-shell dbus-daemon mesa-dri-drivers >/dev/null
+  dnf install -y -q --setopt=install_weak_deps=False ./dist/LocalTranslator.rpm gnome-shell dbus-daemon mesa-dri-drivers >/dev/null 2>&1
   remove() { dnf remove -y -q local-translator >/dev/null; }
 fi
 ok "installed on $(. /etc/os-release; echo "$PRETTY_NAME")"
 
 local-translator languages | grep -q '"code":"de"'
-local-translator check --json | grep -q '"code":"no_engine"' # Ollama is not there
+(local-translator check --json || true) | grep -q '"code":"no_engine"' # Ollama is not there
 ok "program runs"
 
 mkdir -p /run/dbus
