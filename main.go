@@ -61,9 +61,12 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	fs.SetOutput(stderr)
 	model := fs.String("model", os.Getenv("LOCAL_TRANSLATOR_MODEL"), "model")
 	asJSON := fs.Bool("json", false, "print events as JSON lines")
-	from := fs.String("from", "auto", "source language or auto")
-	to := fs.String("to", "de", "target language")
-	alt := fs.String("alt", "en", "target language if the text is already in --to")
+	var from, to, alt string
+	if args[0] == "translate" {
+		fs.StringVar(&from, "from", "auto", "source language or auto")
+		fs.StringVar(&to, "to", "de", "target language")
+		fs.StringVar(&alt, "alt", "en", "target language if the text is already in --to")
+	}
 	if err := fs.Parse(args[1:]); errors.Is(err, flag.ErrHelp) {
 		return 0
 	} else if err != nil {
@@ -73,7 +76,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	var err error
 	switch args[0] {
 	case "translate":
-		return translate(ctx, engine, *from, *to, *alt, *asJSON, stdin, stdout, stderr)
+		return translate(ctx, engine, from, to, alt, *asJSON, stdin, stdout, stderr)
 	case "languages":
 		err = json.NewEncoder(stdout).Encode(core.Languages)
 	case "check", "setup":

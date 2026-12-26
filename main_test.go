@@ -3,15 +3,20 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/iotest"
+	"time"
 )
 
 // ollama stands in for the real server: it translates everything into "Hallo <Welt>".
@@ -41,6 +46,7 @@ func TestRun(t *testing.T) {
 		{"nothing", "", "", ollama, 2, "", "local-translator –"},
 		{"unknown command", "fly", "", ollama, 2, "", "local-translator –"},
 		{"unknown flag", "check --fly", "", ollama, 2, "", "flag provided but not defined"},
+		{"flag of another command", "setup --to en", "", ollama, 2, "", "flag provided but not defined"},
 		{"help", "check --help", "", ollama, 0, "", "Usage of check"},
 		{"languages", "languages", "", ollama, 0, `[{"code":"de","name":"German","main":true}`, ""},
 
@@ -79,6 +85,82 @@ func TestRun(t *testing.T) {
 				t.Errorf("unexpected output\nout: %q\nerr: %q", &out, &errs)
 			}
 		})
+	}
+}
+
+func TestChosenModelIsUsed(t *testing.T) {
+	var model string
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Model string }
+		json.NewDecoder(r.Body).Decode(&body)
+		model = body.Model
+		ollama(w, r)
+	}))
+	defer s.Close()
+	t.Setenv("LOCAL_TRANSLATOR_HOST", s.URL)
+	t.Setenv("LOCAL_TRANSLATOR_MODEL", "from-environment")
+	for _, command := range []string{"translate", "check", "setup"} {
+		for want, args := range map[string][]string{"from-environment": {command}, "from-flag": {command, "--model", "from-flag"}} {
+			model = ""
+			run(context.Background(), args, strings.NewReader("I like reading books"), io.Discard, io.Discard)
+			if model != want {
+				t.Errorf("%v used %q, want %q", args, model, want)
+			}
+		}
+	}
+}
+
+// The apps show the text while it is written, and stop the program with SIGTERM.
+func TestStreamsAndStopsOnSignal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a Windows program cannot send itself this signal")
+	}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		fmt.Fprintln(w, `{"message":{"content":"Hallo"}}`)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done() // never finishes by itself
+	}))
+	defer s.Close()
+	defer s.CloseClientConnections() // otherwise Close waits forever when the test fails
+	t.Setenv("LOCAL_TRANSLATOR_HOST", s.URL)
+
+	input := filepath.Join(t.TempDir(), "input")
+	os.WriteFile(input, []byte("I like reading books"), 0o600)
+	stdin, _ := os.Open(input)
+	defer stdin.Close()
+	reader, stdout, _ := os.Pipe()
+	defer reader.Close()
+	oldArgs, oldIn, oldOut := os.Args, os.Stdin, os.Stdout
+	t.Cleanup(func() { os.Args, os.Stdin, os.Stdout, exit = oldArgs, oldIn, oldOut, os.Exit })
+	os.Args, os.Stdin, os.Stdout = []string{"local-translator", "translate"}, stdin, stdout
+	code := make(chan int, 1)
+	exit = func(c int) { code <- c }
+	go main()
+
+	text := make(chan string, 1)
+	go func() {
+		b := make([]byte, 5)
+		io.ReadFull(reader, b)
+		text <- string(b)
+	}()
+	select {
+	case got := <-text:
+		if got != "Hallo" {
+			t.Fatalf("got %q", got)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the text does not appear while it is written")
+	}
+	self, _ := os.FindProcess(os.Getpid())
+	self.Signal(syscall.SIGTERM)
+	select {
+	case c := <-code:
+		if c != 1 {
+			t.Errorf("exit code %d", c)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("does not stop")
 	}
 }
 

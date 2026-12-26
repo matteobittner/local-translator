@@ -132,6 +132,9 @@ func TestDefaults(t *testing.T) {
 	if e := NewEngine("", "m"); e.Host != DefaultHost || e.Model != "m" {
 		t.Errorf("got %+v", e)
 	}
+	if NewEngine("", "").Client.Transport.(*http.Transport).Proxy != nil {
+		t.Error("texts must not go through a proxy")
+	}
 	if defaultModel("darwin") != MacModel || defaultModel("linux") != DefaultModel || defaultModel("windows") != DefaultModel {
 		t.Error("wrong default model")
 	}
