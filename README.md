@@ -1,52 +1,53 @@
 # Local Translator
 
-Text markieren, auf den kleinen Knopf klicken, Übersetzung lesen. Alles läuft
-auf dem eigenen Computer: Das Modell TranslateGemma übersetzt über Ollama
-(4B oder 12B, im Menü wählbar), kein Text geht ins Internet.
+Select text, click the small button, read the translation. Everything runs on
+your own computer: the TranslateGemma model translates through Ollama (4B or
+12B, selectable in the menu), and no text goes to the internet.
 
-Hauptsprachen: Deutsch, Englisch, Spanisch, Italienisch, Japanisch, Koreanisch,
-Norwegisch (Bokmål), Russisch. Dazu kommen 31 weitere in der Liste.
+Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
+(Bokmål), Russian. The list has 31 more.
 
-## NixOS mit GNOME
+## NixOS with GNOME
 
-Das Projekt ist privat. Auf dem NixOS-Rechner braucht es deshalb einen
-SSH-Schlüssel, der bei GitLab hinterlegt ist (Test: `ssh -T git@gitlab.com`).
-In der eigenen `flake.nix` eintragen:
+The project is private. The NixOS computer therefore needs an SSH key that is
+registered with GitLab (test: `ssh -T git@gitlab.com`). Add this to your own
+`flake.nix`:
 
 ```nix
 inputs.local-translator.url = "git+ssh://git@gitlab.com/matteo-bittner/local-translator.git";
 inputs.local-translator.inputs.nixpkgs.follows = "nixpkgs";
 
-# bei den modules des Systems:
+# in the modules of the system:
 local-translator.nixosModules.default
 { programs.local-translator.enable = true; }
 ```
 
-Danach:
+Then:
 
-1. Ohne `sudo` davor: `nixos-rebuild switch --sudo`. So lädt Nix das Projekt mit
-   dem eigenen SSH-Schlüssel; mit `sudo` davor würde der von root benutzt.
-2. Ab- und wieder anmelden, damit GNOME die Erweiterung findet.
+1. Without `sudo` in front: `nixos-rebuild switch --sudo`. This way Nix
+   downloads the project with your own SSH key; with `sudo` in front it would
+   use the one of root.
+2. Log out and back in, so that GNOME finds the extension.
 3. `gnome-extensions enable local-translator@local`
 
-Das Modul schaltet Ollama ein und lädt beide Modelle (rund 11,4 GB) im Hintergrund.
-`local-translator check` sagt, ob alles bereit ist.
+The module turns on Ollama and downloads both models (about 11.4 GB) in the
+background. `local-translator check` tells you whether everything is ready.
 
-Ohne weitere Einstellung rechnet Ollama unter NixOS nur auf dem Prozessor. Mit
-Grafikkarte geht es deutlich schneller, je nach Hersteller mit einer Zeile:
+By default, Ollama on NixOS uses only the processor. With a graphics card it is
+much faster; this takes one line, depending on the manufacturer:
 
 ```nix
-services.ollama.package = pkgs.ollama-cuda; # NVIDIA; AMD: ollama-rocm, sonst ollama-vulkan
+services.ollama.package = pkgs.ollama-cuda; # NVIDIA; AMD: ollama-rocm, others: ollama-vulkan
 ```
 
-Neue Version holen: `nix flake update local-translator`, dann wieder Schritt 1.
+To get a new version: `nix flake update local-translator`, then step 1 again.
 
-Tastenkürzel: `Super+T`. Unterstützt GNOME 48 bis 51, getestet mit 51.
+Shortcut: `Super+T`. Supports GNOME 48 to 51, tested with 51.
 
 ## macOS
 
-Braucht [Ollama](https://ollama.com/download), die Xcode Command Line Tools
-(`xcode-select --install`) und [Go](https://go.dev/dl/) ab 1.24.
+Needs [Ollama](https://ollama.com/download), the Xcode Command Line Tools
+(`xcode-select --install`) and [Go](https://go.dev/dl/) 1.24 or later.
 
 ```sh
 git clone git@gitlab.com:matteo-bittner/local-translator.git
@@ -56,61 +57,61 @@ cd local-translator
 open ~/Applications/"Local Translator.app"
 ```
 
-`setup` lädt das Modell 12B (rund 8,1 GB), `setup --model translategemma:4b` das
-kleinere (rund 3,3 GB).
+`setup` downloads the 12B model (about 8.1 GB), `setup --model translategemma:4b`
+the smaller one (about 3.3 GB).
 
-Beim ersten Start unter Systemeinstellungen > Datenschutz & Sicherheit >
-Bedienungshilfen „Local Translator“ einschalten. Nach jedem neuen Bauen muss die
-Freigabe erneuert werden, weil die App nicht mit einem Apple-Konto signiert ist.
+On first start, turn on “Local Translator” under System Settings > Privacy &
+Security > Accessibility. This has to be repeated after every new build, because
+the app is not signed with an Apple account.
 
-Tastenkürzel: `⌃⌥T`. Es hilft auch in Apps, in denen der Knopf nicht erscheint;
-dann wird der Text kurz über die Zwischenablage gelesen und diese danach
-wiederhergestellt.
+Shortcut: `⌃⌥T`. It also helps in apps where the button does not appear; the text
+is then briefly read through the clipboard, which is restored afterwards.
 
 ## Windows
 
-Ab Windows 10 22H2, mit [Ollama](https://ollama.com/download). Zum Bauen
-braucht es [Go](https://go.dev/dl/) ab 1.24; der C#-Compiler gehört zu Windows:
+Windows 10 22H2 or later, with [Ollama](https://ollama.com/download). Building
+needs [Go](https://go.dev/dl/) 1.24 or later; the C# compiler is part of Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 & "$env:LOCALAPPDATA\Programs\Local Translator\LocalTranslator.exe"
 ```
 
-Danach unten rechts in der Taskleiste auf das T-Symbol klicken (rechte
-Maustaste) und einmal „Download selected model“ wählen. Für das andere Modell
-zuerst dieses anklicken und dann noch einmal herunterladen.
+Then right-click the T icon at the bottom right of the taskbar and choose
+“Download selected model” once. For the other model, select it first and then
+download again.
 
-Tastenkürzel: `Strg+Alt+T`. Antwortet eine App nicht, wird der Text wie auf dem
-Mac kurz über die Zwischenablage gelesen. In Programmen, die als Administrator
-laufen, geht es nicht.
+Shortcut: `Ctrl+Alt+T`. If an app does not respond, the text is briefly read
+through the clipboard, as on the Mac. It does not work in programs that run as
+administrator.
 
-## Aufbau
+## Structure
 
-- `main.go`, `internal/core`: Kern für alle Systeme (Sprache erkennen, übersetzen)
-- `gnome/`: GNOME-Shell-Erweiterung
-- `macos/`: Menüleisten-App
-- `windows/`: App für den Infobereich der Taskleiste
-- `nix/`, `flake.nix`: Pakete und NixOS-Modul
+- `main.go`, `internal/core`: core for all systems (detects languages, translates)
+- `gnome/`: GNOME Shell extension
+- `macos/`: menu bar app
+- `windows/`: app for the notification area of the taskbar
+- `nix/`, `flake.nix`: packages and NixOS module
 
-Modelle: `translategemma:4b` (schneller, rund 3,3 GB) und `translategemma:12b`
-(genauer, rund 8,1 GB, braucht deutlich mehr Speicher). Voreingestellt ist auf dem
-Mac 12B, sonst 4B. Umschalten geht im Menü der App, im Terminal mit `--model`.
-Die Umgebungsvariable `LOCAL_TRANSLATOR_MODEL` ändert die Voreinstellung.
+Models: `translategemma:4b` (faster, about 3.3 GB) and `translategemma:12b` (more
+accurate, about 8.1 GB, needs much more memory). The default is 12B on the Mac
+and 4B elsewhere. Switch in the menu of the app, or with `--model` in the
+terminal. The environment variable `LOCAL_TRANSLATOR_MODEL` changes the default.
 
 Tests: `go test ./...`
 
-## Lizenz
+## License
 
 Copyright (C) 2026 Matteo Bittner
 
-Local Translator ist freie Software unter der
-[GNU General Public License](LICENSE), Version 3 oder (nach deiner Wahl) jeder
-späteren Version (`GPL-3.0-or-later`). Es gibt keinerlei Gewährleistung.
+Local Translator is free software: you can redistribute it and/or modify it under
+the terms of the [GNU General Public License](LICENSE) as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version (`GPL-3.0-or-later`). It comes without any warranty.
 
-Die Lizenzen der verwendeten Bibliotheken stehen in
-[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Wer die fertige App
-weitergibt, muss beide Dateien und den Quellcode mitgeben.
+The licenses of the libraries it uses are in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Anyone who passes on the
+finished app must include both files and the source code.
 
-Die Modelle gehören nicht zu diesem Projekt; für TranslateGemma
-gelten die [Gemma-Nutzungsbedingungen](https://ai.google.dev/gemma/terms).
+The models are not part of this project; TranslateGemma is subject to the
+[Gemma Terms of Use](https://ai.google.dev/gemma/terms).

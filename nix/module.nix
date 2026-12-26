@@ -6,7 +6,7 @@ let
   packages = self.packages.${pkgs.stdenv.hostPlatform.system};
 in {
   options.programs.local-translator.enable =
-    lib.mkEnableOption "Local Translator, der markierten Text lokal übersetzt";
+    lib.mkEnableOption "Local Translator, which translates selected text locally";
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ packages.local-translator packages.extension ];

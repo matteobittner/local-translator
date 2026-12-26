@@ -1,6 +1,6 @@
 #!/bin/bash
-# Baut Local Translator.app und legt sie nach ~/Applications.
-# Braucht die Xcode Command Line Tools (xcode-select --install).
+# Builds Local Translator.app and puts it into ~/Applications.
+# Needs the Xcode Command Line Tools (xcode-select --install).
 set -euo pipefail
 cd "$(dirname "$0")"
 app="build/Local Translator.app"
@@ -23,4 +23,4 @@ codesign --force --sign - "$app"
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/Local Translator.app"
 cp -R "$app" "$HOME/Applications/"
-echo "Fertig: ~/Applications/Local Translator.app"
+echo "Done: ~/Applications/Local Translator.app"

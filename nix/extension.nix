@@ -27,7 +27,7 @@ stdenvNoCC.mkDerivation rec {
   '';
   passthru.extensionUuid = "local-translator@local";
   meta = {
-    description = "Übersetzt markierten Text in GNOME";
+    description = "Translates selected text in GNOME";
     license = lib.licenses.gpl3Plus;
   };
 }

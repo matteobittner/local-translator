@@ -10,7 +10,7 @@ buildGoModule {
   vendorHash = "sha256-tqmZ5ZR4DMQuFbSpghs/1FLLfGe7OOEqEq1g4zg4bMU=";
   ldflags = [ "-s" "-w" ];
   meta = {
-    description = "Übersetzt Text mit einem lokalen Modell";
+    description = "Translates text with a local model";
     license = lib.licenses.gpl3Plus;
     mainProgram = "local-translator";
   };

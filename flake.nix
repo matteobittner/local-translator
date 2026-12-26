@@ -1,5 +1,5 @@
 {
-  description = "Local Translator: übersetzt markierten Text lokal";
+  description = "Local Translator: translates selected text locally";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
