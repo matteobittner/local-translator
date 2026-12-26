@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -42,55 +43,71 @@ type event struct {
 	Percent int    `json:"percent,omitempty"`
 }
 
+var exit = os.Exit // replaced in tests
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if len(os.Args) < 2 {
-		fmt.Fprint(os.Stderr, usage)
-		os.Exit(2)
+	exit(run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// run is the whole program; it returns the exit code.
+func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stderr, usage)
+		return 2
 	}
-	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
+	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	fs.SetOutput(stderr)
 	model := fs.String("model", os.Getenv("LOCAL_TRANSLATOR_MODEL"), "model")
-	newEngine := func() *core.Engine { return core.NewEngine(os.Getenv("LOCAL_TRANSLATOR_HOST"), *model) }
+	asJSON := fs.Bool("json", false, "print events as JSON lines")
+	from := fs.String("from", "auto", "source language or auto")
+	to := fs.String("to", "de", "target language")
+	alt := fs.String("alt", "en", "target language if the text is already in --to")
+	if err := fs.Parse(args[1:]); errors.Is(err, flag.ErrHelp) {
+		return 0
+	} else if err != nil {
+		return 2
+	}
+	engine := core.NewEngine(os.Getenv("LOCAL_TRANSLATOR_HOST"), *model)
 	var err error
-	switch os.Args[1] {
+	switch args[0] {
 	case "translate":
-		os.Exit(translate(ctx, fs, newEngine))
+		return translate(ctx, engine, *from, *to, *alt, *asJSON, stdin, stdout, stderr)
 	case "languages":
-		err = json.NewEncoder(os.Stdout).Encode(core.Languages)
+		err = json.NewEncoder(stdout).Encode(core.Languages)
 	case "check", "setup":
-		asJSON := fs.Bool("json", false, "print events as JSON lines")
-		fs.Parse(os.Args[2:])
 		if *asJSON {
-			os.Exit(prepareJSON(ctx, os.Args[1] == "setup", newEngine()))
+			return prepareJSON(ctx, args[0] == "setup", engine, stdout)
 		}
-		if os.Args[1] == "check" {
-			if err = newEngine().Check(ctx); err == nil {
-				fmt.Println("Everything is ready.")
+		if args[0] == "check" {
+			if err = engine.Check(ctx); err == nil {
+				fmt.Fprintln(stdout, "Everything is ready.")
 			}
 			break
 		}
-		err = newEngine().Pull(ctx, func(status string, percent int) {
+		err = engine.Pull(ctx, func(status string, percent int) {
 			if percent >= 0 {
-				fmt.Printf("\r\033[KDownloading model: %d %%", percent)
+				fmt.Fprintf(stdout, "\r\033[KDownloading model: %d %%", percent)
 			} else {
-				fmt.Printf("\r\033[K%s", status)
+				fmt.Fprintf(stdout, "\r\033[K%s", status)
 			}
 		})
-		fmt.Println()
+		fmt.Fprintln(stdout)
 	default:
-		fmt.Fprint(os.Stderr, usage)
-		os.Exit(2)
+		fmt.Fprint(stderr, usage)
+		return 2
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, core.AsError(err).Message)
-		os.Exit(1)
+		fmt.Fprintln(stderr, core.AsError(err).Message)
+		return 1
 	}
+	return 0
 }
 
 // prepareJSON checks or downloads the model for the apps' setup windows.
-func prepareJSON(ctx context.Context, download bool, engine *core.Engine) int {
-	enc := json.NewEncoder(os.Stdout)
+func prepareJSON(ctx context.Context, download bool, engine *core.Engine, stdout io.Writer) int {
+	enc := json.NewEncoder(stdout)
 	var err error
 	if download {
 		last := -1
@@ -112,26 +129,21 @@ func prepareJSON(ctx context.Context, download bool, engine *core.Engine) int {
 	return 0
 }
 
-func translate(ctx context.Context, fs *flag.FlagSet, newEngine func() *core.Engine) int {
-	from := fs.String("from", "auto", "source language or auto")
-	to := fs.String("to", "de", "target language")
-	alt := fs.String("alt", "en", "target language if the text is already in --to")
-	asJSON := fs.Bool("json", false, "print events as JSON lines")
-	fs.Parse(os.Args[2:])
-
-	enc := json.NewEncoder(os.Stdout)
+func translate(ctx context.Context, engine *core.Engine, from, to, alt string, asJSON bool,
+	stdin io.Reader, stdout, stderr io.Writer) int {
+	enc := json.NewEncoder(stdout)
 	enc.SetEscapeHTML(false)
 	fail := func(err error) int {
 		e := core.AsError(err)
-		if *asJSON {
+		if asJSON {
 			enc.Encode(event{Type: "error", Code: e.Code, Message: e.Message})
 		} else {
-			fmt.Fprintln(os.Stderr, e.Message)
+			fmt.Fprintln(stderr, e.Message)
 		}
 		return 1
 	}
 
-	data, err := io.ReadAll(io.LimitReader(os.Stdin, 1<<20))
+	data, err := io.ReadAll(io.LimitReader(stdin, 1<<20))
 	if err != nil {
 		return fail(err)
 	}
@@ -139,27 +151,27 @@ func translate(ctx context.Context, fs *flag.FlagSet, newEngine func() *core.Eng
 	if strings.TrimSpace(text) == "" {
 		return fail(core.ErrEmpty)
 	}
-	src, dst, err := resolve(*from, *to, *alt, text)
+	src, dst, err := resolve(from, to, alt, text)
 	if err != nil {
 		return fail(err)
 	}
-	if *asJSON {
+	if asJSON {
 		enc.Encode(event{Type: "start", From: src.Code, To: dst.Code})
 	}
-	err = newEngine().Translate(ctx, src, dst, text, func(s string) {
-		if *asJSON {
+	err = engine.Translate(ctx, src, dst, text, func(s string) {
+		if asJSON {
 			enc.Encode(event{Type: "delta", Text: s})
 		} else {
-			fmt.Print(s)
+			fmt.Fprint(stdout, s)
 		}
 	})
 	if err != nil {
 		return fail(err)
 	}
-	if *asJSON {
+	if asJSON {
 		enc.Encode(event{Type: "done"})
 	} else {
-		fmt.Println()
+		fmt.Fprintln(stdout)
 	}
 	return 0
 }

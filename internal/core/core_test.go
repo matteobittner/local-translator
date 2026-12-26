@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,6 +48,7 @@ func TestSplitKeepsTextAndLimit(t *testing.T) {
 		strings.Repeat("Ein Satz mit Wörtern. ", 50) + "Ende",
 		strings.Repeat("Absatz eins.\n\nAbsatz zwei ist länger.\n", 30) + "x",
 		strings.Repeat("これは文です。", 60), strings.Repeat("a", 500), "kurz",
+		strings.Repeat("a", 30) + strings.Repeat(" ", 100) + "b", strings.Repeat("Wort ", 60) + "x",
 	} {
 		var b strings.Builder
 		for _, c := range split(text, 100) {
@@ -109,5 +111,114 @@ func TestTranslateErrors(t *testing.T) {
 	}
 	if err := NewEngine("127.0.0.1:1", "").Check(context.Background()); err != ErrNoEngine {
 		t.Errorf("no server: %v", err)
+	}
+}
+
+func server(t *testing.T, h http.HandlerFunc) *Engine {
+	t.Helper()
+	s := httptest.NewServer(h)
+	t.Cleanup(s.Close)
+	return NewEngine(s.URL+"/", "")
+}
+
+func reply(status int, body string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		fmt.Fprint(w, body)
+	}
+}
+
+func TestDefaults(t *testing.T) {
+	if e := NewEngine("", "m"); e.Host != DefaultHost || e.Model != "m" {
+		t.Errorf("got %+v", e)
+	}
+	if defaultModel("darwin") != MacModel || defaultModel("linux") != DefaultModel || defaultModel("windows") != DefaultModel {
+		t.Error("wrong default model")
+	}
+}
+
+func TestFind(t *testing.T) {
+	if l, ok := Find("NO"); !ok || l.Code != "nb" {
+		t.Errorf("no: %v", l)
+	}
+	if l, ok := Find("xx"); ok {
+		t.Errorf("xx: %v", l)
+	}
+}
+
+func TestLongTextKeepsParagraphs(t *testing.T) {
+	first, second := strings.Repeat("a", 1000), strings.Repeat("b", 1000)
+	got, err := run(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(b), first) {
+			fmt.Fprintln(w, `{"message":{"content":"eins"},"done":true}`)
+		} else {
+			fmt.Fprintln(w, `{"message":{"content":"zwei"},"done":true}`)
+		}
+	}, first+"\r\n\r\n"+second)
+	if err != nil || got != "eins\n\nzwei" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestCheck(t *testing.T) {
+	for _, c := range []struct {
+		status           int
+		body, code, text string
+	}{
+		{200, "{}", "", ""},
+		{404, "", "no_model", "is not installed yet"},
+		{500, `{"error":"out of memory"}`, "engine", "out of memory"},
+		{502, "<html>", "engine", "502 Bad Gateway"},
+	} {
+		err := server(t, reply(c.status, c.body)).Check(context.Background())
+		if c.code == "" {
+			if err != nil {
+				t.Errorf("%d: %v", c.status, err)
+			}
+		} else if err == nil || AsError(err).Code != c.code || !strings.Contains(err.Error(), c.text) {
+			t.Errorf("%d: %v", c.status, err)
+		}
+	}
+}
+
+func TestPull(t *testing.T) {
+	var got []string
+	progress := func(status string, percent int) { got = append(got, fmt.Sprint(status, percent)) }
+	body := `{"status":"pulling manifest"}` + "\n\n" + `{"status":"x","total":200,"completed":50}` + "\n" + `{"status":"success"}`
+	err := server(t, reply(200, body)).Pull(context.Background(), progress)
+	if want := "[pulling manifest-1 x25 success-1]"; err != nil || fmt.Sprint(got) != want {
+		t.Errorf("got %v, %v", got, err)
+	}
+	for body, want := range map[string]string{
+		`{"error":"disk full"}`: "Ollama reports: disk full",
+		`{"status":"x"}`:        "The download did not finish. Please try again.",
+		"no json":               "invalid character",
+	} {
+		err := server(t, reply(200, body)).Pull(context.Background(), progress)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", body, err)
+		}
+	}
+	if err := server(t, reply(404, "")).Pull(context.Background(), progress); AsError(err).Code != "no_model" {
+		t.Errorf("no model: %v", err)
+	}
+}
+
+func TestBrokenAnswerAndRequest(t *testing.T) {
+	if _, err := run(t, reply(200, "no json"), "x"); err == nil || AsError(err).Code != "internal" {
+		t.Errorf("no json: %v", err)
+	}
+	e := server(t, reply(200, "{}"))
+	if _, err := e.post(context.Background(), "/", make(chan int)); err == nil {
+		t.Error("a channel cannot be sent")
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := e.Check(cancelled); err != context.Canceled {
+		t.Errorf("cancelled: %v", err)
+	}
+	if err := NewEngine("http://a b", "").Check(context.Background()); err == nil {
+		t.Error("the address is not valid")
 	}
 }

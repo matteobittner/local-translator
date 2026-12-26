@@ -24,7 +24,9 @@ run_test() {
   mkdir -p dist
   go test -coverpkg=./... -coverprofile=dist/coverage.out ./...
   go run github.com/boumenot/gocover-cobertura@v1.6.0 <dist/coverage.out >dist/coverage.xml
-  go tool cover -func=dist/coverage.out | tail -1 # GitLab reads the figure from this line
+  go tool cover -func=dist/coverage.out | grep -v '\s100.0%$' || true # what still needs tests
+  go tool cover -func=dist/coverage.out | tail -1 | tee dist/total      # GitLab reads the figure from this line
+  grep -q '\s100.0%$' dist/total
 }
 
 run_windows() {

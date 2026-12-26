@@ -45,16 +45,20 @@ func NewEngine(host, model string) *Engine {
 		host = DefaultHost
 	}
 	if model == "" {
-		model = DefaultModel
-		if runtime.GOOS == "darwin" {
-			model = MacModel
-		}
+		model = defaultModel(runtime.GOOS)
 	}
 	if !strings.Contains(host, "://") {
 		host = "http://" + host
 	}
 	// No proxy: the text must never leave this computer by way of one.
 	return &Engine{strings.TrimRight(host, "/"), model, &http.Client{Transport: &http.Transport{Proxy: nil}}}
+}
+
+func defaultModel(system string) string {
+	if system == "darwin" {
+		return MacModel
+	}
+	return DefaultModel
 }
 
 // prompt is TranslateGemma's official chat template, word for word.

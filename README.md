@@ -164,7 +164,8 @@ accurate, about 8.1 GB, needs much more memory). The default is 12B on Macs
 with at least 16 GB of memory and 4B elsewhere. Switch in the menu of the app, or with `--model` in the
 terminal. The environment variable `LOCAL_TRANSLATOR_MODEL` changes the default.
 
-Tests: `go test ./...`
+Tests: `./release.sh test`. They must reach every line of the core. The apps around it
+are installed and tried out by the `check` scripts in their folders.
 
 ## License
 

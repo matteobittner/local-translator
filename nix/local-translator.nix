@@ -5,7 +5,7 @@ buildGoModule {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../go.mod ../go.sum ../main.go ../internal ];
+    fileset = lib.fileset.unions [ ../go.mod ../go.sum ../main.go ../main_test.go ../internal ];
   };
   vendorHash = "sha256-tqmZ5ZR4DMQuFbSpghs/1FLLfGe7OOEqEq1g4zg4bMU=";
   ldflags = [ "-s" "-w" ];
