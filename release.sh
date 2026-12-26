@@ -62,7 +62,8 @@ run_mac() {
   pkgbuild --quiet --root "$work/mac" --component-plist "$work/parts.plist" --install-location /Applications \
     --scripts macos/installer/scripts --identifier local.translator \
     --version "$(plutil -extract CFBundleShortVersionString raw macos/Info.plist)" "$work/app.pkg"
-  productbuild --quiet --distribution macos/installer/distribution.xml --package-path "$work" dist/LocalTranslator.pkg
+  sed "s/arm64/${ARCH:-$(uname -m)}/" macos/installer/distribution.xml >"$work/distribution.xml"
+  productbuild --quiet --distribution "$work/distribution.xml" --package-path "$work" dist/LocalTranslator.pkg
 }
 
 run_android() {

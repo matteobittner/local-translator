@@ -172,7 +172,9 @@ administrator.
 everything else, `nix develop` provides the tools.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same commands for every push:
-it tests, builds and tries out the apps on all systems. A tag such as `v1.2` also
+it tests, builds and tries out the apps on all systems. Only the finished Mac app
+needs a try by hand before a release: GitHub tries out a version for Intel Macs,
+because it rarely has a Mac with an Apple chip free. A tag such as `v1.2` also
 publishes a release on GitHub.
 
 `./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android
