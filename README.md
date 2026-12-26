@@ -5,7 +5,7 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet. On Android, the
 4B model runs in the app itself.
 
-### ⬇ [Download for Mac](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.dmg)
+### ⬇ [Download for Mac](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.pkg)
 
 ### ⬇ [Download for Windows](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe)
 
@@ -27,12 +27,12 @@ space. No account and, except on Linux, no terminal.
 
 ### Mac (Apple chip, macOS 13 or later)
 
-1. Open `LocalTranslator.dmg` and drag **Local Translator** onto **Applications**.
-   Do not open it in that window.
-2. Open Local Translator from your Applications folder. macOS blocks it the first
-   time, because the app is not signed with a paid Apple account. Click **Done**.
-3. Open **System Settings > Privacy & Security**, scroll down and click
+1. Open `LocalTranslator.pkg`. macOS blocks it the first time, because it is not
+   signed with a paid Apple account. Click **Done**, not "Move to Trash".
+2. Open **System Settings > Privacy & Security**, scroll down and click
    **Open Anyway**.
+3. Click **Continue** and **Install**. The app is then in your Applications folder
+   and starts by itself.
 4. A small window guides you through the rest.
 
 ### Windows (10 22H2 or later)
@@ -163,13 +163,13 @@ administrator.
 ## Building the downloads
 
 `./release.sh windows linux mac` builds `LocalTranslator-Setup.exe`,
-`LocalTranslator.deb`, `LocalTranslator.rpm` and `LocalTranslator.dmg` into `dist/`. The Mac app can only be built on a Mac. For
+`LocalTranslator.deb`, `LocalTranslator.rpm` and `LocalTranslator.pkg` into `dist/`. The Mac app can only be built on a Mac. For
 everything else, `nix develop` provides the tools.
 
 GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
 commands for every push, and a tag such as `v1.1` publishes a release on each.
 GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so add
-the file there with `glab release upload v1.1 LocalTranslator.dmg`, or set the CI
+the file there with `glab release upload v1.1 LocalTranslator.pkg`, or set the CI
 variable `MAC_RUNNER` to the tag of a Mac runner.
 
 `./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android

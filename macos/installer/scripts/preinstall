@@ -1,0 +1,4 @@
+#!/bin/sh
+# An older version may be running.
+pkill -x LocalTranslator
+exit 0

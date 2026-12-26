@@ -51,12 +51,19 @@ run_linux() {
 }
 
 run_mac() {
-  add_legal "$work/mac/License and source code"
   ./macos/build.sh --no-install
+  local app="$work/mac/Local Translator.app"
+  mkdir "$work/mac"
   cp -R "macos/build/Local Translator.app" "$work/mac/"
-  ln -s /Applications "$work/mac/Applications"
-  cp "macos/How to install.txt" "$work/mac/"
-  hdiutil create -quiet -ov -volname "Local Translator" -srcfolder "$work/mac" -format UDZO dist/LocalTranslator.dmg
+  add_legal "$app/Contents/Resources"
+  codesign --force --sign - "$app" # again, because of the added files
+  # Without this, macOS would update a copy of the app elsewhere instead of /Applications.
+  pkgbuild --quiet --analyze --root "$work/mac" "$work/parts.plist"
+  plutil -replace 0.BundleIsRelocatable -bool NO "$work/parts.plist"
+  pkgbuild --quiet --root "$work/mac" --component-plist "$work/parts.plist" --install-location /Applications \
+    --scripts macos/installer/scripts --identifier local.translator \
+    --version "$(plutil -extract CFBundleShortVersionString raw macos/Info.plist)" "$work/app.pkg"
+  productbuild --quiet --distribution macos/installer/distribution.xml --package-path "$work" dist/LocalTranslator.pkg
 }
 
 run_android() {

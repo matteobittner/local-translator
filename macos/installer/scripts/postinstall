@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts the app for the person at the screen, not for root.
+user=$(stat -f %Su /dev/console)
+[ "$user" = root ] || launchctl asuser "$(id -u "$user")" sudo -u "$user" open "/Applications/Local Translator.app"
+exit 0
