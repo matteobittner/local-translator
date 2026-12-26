@@ -1,5 +1,10 @@
 #!/bin/sh
-# Starts the app for the person at the screen, not for root.
+# Starts the app for the person at the screen, not for root. $2 is the folder it was installed into.
+app="$2/Local Translator.app"
 user=$(stat -f %Su /dev/console)
-[ "$user" = root ] || launchctl asuser "$(id -u "$user")" sudo -u "$user" open "/Applications/Local Translator.app"
+if [ "$(id -un)" = "$user" ]; then
+  open "$app"
+elif [ "$user" != root ]; then
+  launchctl asuser "$(id -u "$user")" sudo -u "$user" open "$app"
+fi
 exit 0
