@@ -9,15 +9,17 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 
 ### ⬇ [Download for Windows](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe)
 
-The download starts right away. Then follow the few steps for [Mac](#mac-apple-chip-macos-13-or-later)
-or [Windows](#windows-10-22h2-or-later).
+### ⬇ [Download for Android](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.apk)
+
+The download starts right away. Then follow the few steps for [Mac](#mac-apple-chip-macos-13-or-later),
+[Windows](#windows-10-22h2-or-later) or [Android](#android-11-or-later).
 
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
 
 ## Install
 
-Download the file above and open it. You need about 15 GB of free disk space. No terminal, no account.
+Download the file above and open it. A computer needs about 15 GB of free disk space. No terminal, no account.
 
 ### Mac (Apple chip, macOS 13 or later)
 
@@ -38,8 +40,7 @@ Download the file above and open it. You need about 15 GB of free disk space. No
 
 ### Android (11 or later)
 
-Needs a phone with about 8 GB of memory and 3 GB of free space. The app comes with
-the next release after 1.0; until then, see [Building the downloads](#building-the-downloads).
+Needs a phone with about 8 GB of memory and 3 GB of free space.
 
 1. Open `LocalTranslator.apk` and tap **Install**. Android first asks whether your
    browser may install apps.
@@ -145,9 +146,9 @@ administrator.
 everything else, `nix develop` provides the tools.
 
 GitLab (`.gitlab-ci.yml`) and GitHub (`.github/workflows/ci.yml`) run the same
-commands for every push, and a tag such as `v1.0` publishes a release on each.
+commands for every push, and a tag such as `v1.1` publishes a release on each.
 GitHub also builds and checks the Mac app. GitLab's free plan has no Macs, so add
-the file there with `glab release upload v1.0 LocalTranslator.dmg`, or set the CI
+the file there with `glab release upload v1.1 LocalTranslator.dmg`, or set the CI
 variable `MAC_RUNNER` to the tag of a Mac runner.
 
 `./release.sh android` builds `LocalTranslator.apk`. It needs a JDK and the Android

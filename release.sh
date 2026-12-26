@@ -41,10 +41,11 @@ run_windows() {
 }
 
 run_mac() {
-  add_legal "$work/mac"
+  add_legal "$work/mac/License and source code"
   ./macos/build.sh --no-install
   cp -R "macos/build/Local Translator.app" "$work/mac/"
   ln -s /Applications "$work/mac/Applications"
+  cp "macos/How to install.txt" "$work/mac/"
   hdiutil create -quiet -ov -volname "Local Translator" -srcfolder "$work/mac" -format UDZO dist/LocalTranslator.dmg
 }
 
@@ -88,7 +89,8 @@ run_android() {
     keytool -genkeypair -keystore "$app/key" -storepass:env ANDROID_KEY_PASSWORD -alias key -keyalg RSA \
       -keysize 2048 -dname "CN=Local Translator test" 2>/dev/null
   fi
-  "$tools/apksigner" sign --ks "$app/key" --ks-pass env:ANDROID_KEY_PASSWORD --out dist/LocalTranslator.apk "$app/aligned.apk"
+  "$tools/apksigner" sign --ks "$app/key" --ks-pass env:ANDROID_KEY_PASSWORD \
+    --v4-signing-enabled false --out dist/LocalTranslator.apk "$app/aligned.apk"
 }
 
 for target in "$@"; do "run_$target"; done

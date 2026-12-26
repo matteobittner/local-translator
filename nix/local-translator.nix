@@ -2,7 +2,7 @@
 
 buildGoModule {
   pname = "local-translator";
-  version = "0.1.0";
+  version = "1.1";
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [ ../go.mod ../go.sum ../main.go ../main_test.go ../internal ];
