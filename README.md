@@ -5,13 +5,13 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet. On Android, the
 4B model runs in the app itself.
 
-### ⬇ [Download for Mac](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.pkg)
+### ⬇ [Download for Mac](https://github.com/matteobittner/local-translator/releases/latest/download/LocalTranslator.pkg)
 
-### ⬇ [Download for Windows](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator-Setup.exe)
+### ⬇ [Download for Windows](https://github.com/matteobittner/local-translator/releases/latest/download/LocalTranslator-Setup.exe)
 
-### ⬇ Download for Linux: [Debian and Ubuntu (.deb)](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.deb) or [Fedora (.rpm)](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.rpm)
+### ⬇ Download for Linux: [Debian and Ubuntu (.deb)](https://github.com/matteobittner/local-translator/releases/latest/download/LocalTranslator.deb) or [Fedora (.rpm)](https://github.com/matteobittner/local-translator/releases/latest/download/LocalTranslator.rpm)
 
-### ⬇ [Download for Android](https://gitlab.com/matteo-bittner/local-translator/-/releases/permalink/latest/downloads/LocalTranslator.apk)
+### ⬇ [Download for Android](https://github.com/matteobittner/local-translator/releases/latest/download/LocalTranslator.apk)
 
 The download starts right away. Then follow the few steps for [Mac](#mac-apple-chip-macos-13-or-later),
 [Windows](#windows-10-22h2-or-later), [Linux](#debian-ubuntu-and-fedora-with-gnome)
