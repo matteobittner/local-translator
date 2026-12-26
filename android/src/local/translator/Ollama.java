@@ -51,8 +51,8 @@ final class Ollama extends Engine {
         } catch (MalformedURLException e) {
             throw new Failure("This is not a valid address: " + host);
         } catch (IOException e) {
-            throw new Failure("Ollama does not answer at " + host + ". Is the computer on, and is the phone "
-                    + "in the same Wi-Fi or connected through Tailscale?");
+            throw new Failure("Ollama does not answer at " + host + ". Is the computer on, and is "
+                    + "Tailscale connected on both?");
         }
         if (status == 200) return c;
         c.disconnect();
@@ -61,7 +61,7 @@ final class Ollama extends Engine {
         throw new Failure("Ollama reports error " + status + ".");
     }
 
-    /** "192.168.1.5" is enough: http and Ollama's port are added. */
+    /** "100.64.0.1" is enough: http and Ollama's port are added. */
     private URL url(String path) throws MalformedURLException {
         URL u = new URL(host.contains("://") ? host : "http://" + host);
         boolean http = u.getProtocol().equals("http");

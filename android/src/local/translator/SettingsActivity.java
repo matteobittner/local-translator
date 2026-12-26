@@ -81,8 +81,8 @@ public final class SettingsActivity extends Activity {
     }
 
     private void buildComputer(Settings settings) {
-        label(computer, "Your computer translates with Ollama. Enter its address, for example 192.168.1.5 in your "
-                + "own Wi-Fi, or its Tailscale address (100.…) to use it anywhere.");
+        label(computer, "Your computer translates with Ollama. Connect both with the free app Tailscale and enter "
+                + "the computer's Tailscale address (100.…). The steps are on the project page.");
         host = new EditText(this);
         host.setHint("Address of your computer");
         host.setSingleLine();

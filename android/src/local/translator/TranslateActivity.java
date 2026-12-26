@@ -70,7 +70,7 @@ public final class TranslateActivity extends Activity {
             finish();
         });
         replace = button("Replace", v -> {
-            setResult(RESULT_OK, new Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, result.getText().toString()));
+            setResult(RESULT_OK, new Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, inPlace(result.getText().toString())));
             finish();
         });
         replace.setVisibility(editable ? View.VISIBLE : View.GONE);
@@ -107,6 +107,7 @@ public final class TranslateActivity extends Activity {
 
     /** A text that is already in the target language goes into the alternative one. */
     private void choose(int detected) {
+        if (isDestroyed()) return;
         int target = Language.find(languages, settings.target());
         if (detected == target) target = Language.find(languages, settings.alternative());
         from.setSelection(detected + 1);
@@ -156,6 +157,13 @@ public final class TranslateActivity extends Activity {
             boolean ok = failure == null;
             runOnUiThread(() -> { if (running == request) finished(message, ok); });
         }).start();
+    }
+
+    /** Keeps the spaces and line breaks around the selected text, so words do not stick together. */
+    private String inPlace(String translation) {
+        String rest = text.replaceFirst("^\\s+", "");
+        return text.substring(0, text.length() - rest.length()) + translation
+                + rest.substring(rest.replaceFirst("\\s+$", "").length());
     }
 
     private void working() {

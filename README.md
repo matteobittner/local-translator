@@ -5,7 +5,7 @@ your own computer: the TranslateGemma model translates through Ollama (4B or
 12B, selectable in the menu), and no text goes to the internet. On Android, the
 4B model runs in the app itself.
 
-**[⬇ Download for Mac, Windows or Android](https://matteo-bittner.gitlab.io/local-translator/)**
+**[⬇ Download for Mac or Windows](https://matteo-bittner.gitlab.io/local-translator/)**
 
 Main languages: German, English, Spanish, Italian, Japanese, Korean, Norwegian
 (Bokmål), Russian. The list has 31 more.
@@ -33,7 +33,8 @@ You need about 15 GB of free disk space. No terminal, no account.
 
 ### Android (11 or later)
 
-Needs a phone with about 8 GB of memory and 3 GB of free space.
+Needs a phone with about 8 GB of memory and 3 GB of free space. The app comes with
+the next release after 1.0; until then, see [Building the downloads](#building-the-downloads).
 
 1. Open `LocalTranslator.apk` and tap **Install**. Android first asks whether your
    browser may install apps.

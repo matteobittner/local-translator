@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.Proxy;
 import java.net.ServerSocket;
 import java.net.URL;
 import java.util.UUID;
@@ -16,7 +17,7 @@ final class PhoneEngine extends Engine {
     private static final int SECONDS_TO_LOAD = 180;
     // Other apps could reach the port too, so every request needs this password.
     private static final String PASSWORD = UUID.randomUUID().toString();
-    private static Process server;
+    private static volatile Process server;
     private static int port;
     private final Context context;
 
@@ -41,14 +42,16 @@ final class PhoneEngine extends Engine {
 
     @Override boolean isLast(JSONObject event) { return event.optBoolean("stop"); }
 
-    /** Stops the model, so that its file can be deleted. */
-    static synchronized void stop() {
-        if (server != null) server.destroy();
+    /** Stops the model, so that its file can be deleted. Does not wait for start(), which can take minutes. */
+    static void stop() {
+        Process running = server;
         server = null;
+        if (running != null) running.destroy();
     }
 
     private static synchronized void start(Context context) throws IOException, Failure {
-        if (server != null && server.isAlive()) return;
+        Process running = server;
+        if (running != null && running.isAlive()) return;
         File model = new Model(context).file();
         if (!model.exists()) throw new Failure("The model is not on the phone yet.");
         try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
@@ -65,8 +68,9 @@ final class PhoneEngine extends Engine {
         command.environment().put("LLAMA_API_KEY", PASSWORD);
         command.directory(context.getCacheDir());
         command.redirectErrorStream(true).redirectOutput(new File(context.getCacheDir(), "engine.log"));
-        server = command.start();
-        for (int i = 0; i < SECONDS_TO_LOAD * 4 && server.isAlive(); i++) {
+        running = command.start();
+        server = running;
+        for (int i = 0; i < SECONDS_TO_LOAD * 4 && running.isAlive(); i++) {
             if (isReady()) return;
             try {
                 Thread.sleep(250);
@@ -81,7 +85,7 @@ final class PhoneEngine extends Engine {
 
     private static boolean isReady() {
         try {
-            HttpURLConnection c = (HttpURLConnection) url("/health").openConnection();
+            HttpURLConnection c = (HttpURLConnection) url("/health").openConnection(Proxy.NO_PROXY);
             c.setConnectTimeout(1000);
             c.setReadTimeout(5000);
             boolean ready = c.getResponseCode() == 200;
