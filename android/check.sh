@@ -60,6 +60,8 @@ translate() {
   adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -n local.translator/.TranslateActivity --es android.intent.extra.PROCESS_TEXT '$1'" >/dev/null
 }
 
+# The home screen of a slow emulator can freeze, and Android's message would cover the app.
+adb shell settings put global hide_error_dialogs 1
 adb install dist/LocalTranslator.apk
 ok "installed"
 
