@@ -95,6 +95,10 @@ Select text in any app and click the small round button next to it, or press
 `Control + Option + T` on the Mac and `Ctrl + Alt + T` on Windows. The first
 translation takes a few seconds longer.
 
+**Read Aloud** speaks the translation, also on Android; a second click stops. It
+uses the voices of your device, so the text stays there. Not every device has a
+voice for every language; you can add more in the system settings.
+
 Something does not work? Click the icon of the app (Mac: top right in the menu
 bar, Windows: the T at the bottom right of the taskbar) and choose **Set Up**.
 

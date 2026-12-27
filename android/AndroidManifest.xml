@@ -3,6 +3,10 @@
     package="local.translator" android:versionCode="2" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the app find the voices of the phone. -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
     <!-- The engine is a program of its own, so Android has to unpack it. -->
     <!-- Cleartext: Ollama speaks only http. Tailscale encrypts the way there. -->
     <application android:label="Local Translator" android:icon="@drawable/icon"

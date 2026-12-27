@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 
 /// Settings that survive a restart.
 enum Settings {
@@ -90,6 +91,8 @@ final class ResultPanel: NSObject {
     private let to = NSPopUpButton()
     private let textView = NSTextView()
     private var copyButton = NSButton()
+    private var readButton = NSButton()
+    private let speaker = AVSpeechSynthesizer()
     private var translation: Translation?
     private var text = ""
     /// Called when Ollama or the model is missing.
@@ -134,7 +137,9 @@ final class ResultPanel: NSObject {
 
         copyButton = NSButton(title: "Copy", target: self, action: #selector(copyResult))
         copyButton.bezelStyle = .rounded
-        let footer = NSStackView(views: [NSView(), copyButton])
+        readButton = NSButton(title: "Read Aloud", target: self, action: #selector(readAloud))
+        readButton.bezelStyle = .rounded
+        let footer = NSStackView(views: [NSView(), readButton, copyButton])
 
         let stack = NSStackView(views: [header, scroll, footer])
         stack.orientation = .vertical
@@ -172,6 +177,7 @@ final class ResultPanel: NSObject {
     @objc func hide() {
         translation?.cancel()
         translation = nil
+        speaker.stopSpeaking(at: .immediate)
         panel.orderOut(nil)
     }
 
@@ -186,10 +192,20 @@ final class ResultPanel: NSObject {
         hide()
     }
 
+    /// A second click stops.
+    @objc private func readAloud() {
+        if speaker.stopSpeaking(at: .immediate) { return }
+        let speech = AVSpeechUtterance(string: textView.string)
+        speech.voice = AVSpeechSynthesisVoice(language: code(to))
+        speaker.speak(speech)
+    }
+
     private func translate() {
         translation?.cancel()
+        speaker.stopSpeaking(at: .immediate)
         textView.string = "Translating …"
         copyButton.isEnabled = false
+        readButton.isEnabled = false
         from.item(at: 0)?.title = "Automatic"
         var result = ""
         let run = Translation()
@@ -209,6 +225,10 @@ final class ResultPanel: NSObject {
             case "done":
                 self.translation = nil
                 self.copyButton.isEnabled = true
+                let language = self.code(self.to)
+                self.readButton.isEnabled = AVSpeechSynthesisVoice(language: language) != nil
+                self.readButton.toolTip = self.readButton.isEnabled
+                    ? "Click again to stop" : "This Mac has no voice for \(Core.name(language))"
             case "error":
                 self.translation = nil
                 if event.code == "no_engine" || event.code == "no_model" {

@@ -10,10 +10,10 @@ description: |
   Contains the program and the GNOME Shell extension (GNOME 48 to 51).
 homepage: https://gitlab.com/matteo-bittner/local-translator
 license: GPL-3.0-or-later
-recommends: [gnome-shell]
+recommends: [gnome-shell, speech-dispatcher] # reads aloud
 overrides:
   rpm:
-    recommends: [gnome-shell, ollama] # Debian and Ubuntu have no package for Ollama
+    recommends: [gnome-shell, speech-dispatcher-utils, ollama] # Debian and Ubuntu have no package for Ollama
 contents:
   - { src: "local-translator", dst: /usr/bin/local-translator }
   - { src: "extension", dst: "/usr/share/gnome-shell/extensions/local-translator@local", type: tree }

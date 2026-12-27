@@ -11,7 +11,7 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System.Windows.Forms;System.Drawing;UIAutomationClient;UIAutomationTypes;WindowsBase;System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms;System.Drawing;UIAutomationClient;UIAutomationTypes;WindowsBase;System.Web.Extensions;Microsoft.CSharp" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

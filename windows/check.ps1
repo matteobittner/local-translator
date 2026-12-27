@@ -17,6 +17,14 @@ Stop-Process $app
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $types = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$dir\LocalTranslator.exe")) # LoadFrom would lock it
+$speak = $types.GetType('Speaker').GetMethod('Speak')
+Assert (-not $speak.Invoke($null, @('x', 'xx'))) 'notices a missing voice'
+try { Assert ($speak.Invoke($null, @('Hello', 'en'))) 'reads aloud' }
+catch [Reflection.TargetInvocationException] {
+    # GitHub's computers have no loudspeaker; any other error is a mistake in the app.
+    if ($_.Exception.InnerException -isnot [Runtime.InteropServices.COMException]) { throw }
+    Write-Host "no sound here: $($_.Exception.InnerException.Message)"
+}
 $pictures = New-Item -ItemType Directory -Force "$PSScriptRoot\..\screenshots"
 $form = [Activator]::CreateInstance($types.GetType('SetupForm'))
 $form.Show()

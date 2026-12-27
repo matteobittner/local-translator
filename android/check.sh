@@ -86,6 +86,11 @@ translate "The weather is beautiful today and we are going to the lake."
 wait_for "from en into de"
 picture translation
 ok "translates English into German"
+tap "Read aloud"
+sleep 5
+picture read-aloud
+wait_for "from en into de"
+ok "keeps running after Read aloud"
 adb shell input keyevent BACK
 
 translate "Heute ist das Wetter schön und wir fahren zusammen an den See."

@@ -10,6 +10,7 @@ in {
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ packages.local-translator packages.extension ];
+    services.speechd.enable = true; # reads aloud
     services.ollama = {
       enable = true;
       # Downloaded once in the background after the system starts.

@@ -111,7 +111,8 @@ class ResultPanel : Form
         Multiline = true, ReadOnly = true, WordWrap = true, ScrollBars = ScrollBars.Vertical,
         Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, AccessibleName = "Translation",
     };
-    private readonly Button copy = new Button { Text = "Copy", AutoSize = true, Anchor = AnchorStyles.Right };
+    private readonly Button copy = new Button { Text = "Copy", AutoSize = true };
+    private readonly Button read = new Button { Text = "Read aloud", AutoSize = true };
     private readonly List<Language> languages;
     private Translation translation;
     private string text = "";
@@ -146,16 +147,20 @@ class ResultPanel : Form
             }
         };
 
+        read.Click += (s, e) => ReadAloud();
+
         var header = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
         header.Controls.AddRange(new Control[] {
             from, new Label { Text = "→", AutoSize = true, Margin = new Padding(3, 6, 3, 0) }, to });
+        var footer = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Right, WrapContents = false };
+        footer.Controls.AddRange(new Control[] { read, copy });
         var rows = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8), ColumnCount = 1, RowCount = 3 };
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rows.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rows.Controls.Add(header, 0, 0);
         rows.Controls.Add(output, 0, 1);
-        rows.Controls.Add(copy, 0, 2);
+        rows.Controls.Add(footer, 0, 2);
         Controls.Add(rows);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -202,13 +207,29 @@ class ResultPanel : Form
     {
         if (translation != null) translation.Cancel();
         translation = null;
+        Speaker.Stop();
+    }
+
+    /// A second click stops.
+    private void ReadAloud()
+    {
+        if (Speaker.IsSpeaking) { Speaker.Stop(); return; }
+        try
+        {
+            if (!Speaker.Speak(output.Text, Code(to)))
+                MessageBox.Show(this, "Windows has no voice for " + to.SelectedItem + ". You can add voices in the Windows settings under Time & language > Speech.", Text);
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            MessageBox.Show(this, "The text could not be read aloud. Please check that a loudspeaker or headphones are connected.", Text);
+        }
     }
 
     private void Translate()
     {
         Stop();
         output.Text = "Translating …";
-        copy.Enabled = false;
+        copy.Enabled = read.Enabled = false;
         NameFirst("Automatic");
         var result = "";
         var run = translation = new Translation();
@@ -229,7 +250,7 @@ class ResultPanel : Form
                     break;
                 case "done":
                     translation = null;
-                    copy.Enabled = true;
+                    copy.Enabled = read.Enabled = true;
                     break;
                 case "error":
                     translation = null;

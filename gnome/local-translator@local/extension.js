@@ -60,7 +60,7 @@ export default class LocalTranslatorExtension extends Extension {
         this._settings = this._selection = this._cancellable = this._run = null;
         this._popup = this._anchor = this._button = this._indicator = null;
         this._menuManager = this._languages = null;
-        this._from = this._to = this._result = this._copy = null;
+        this._from = this._to = this._result = this._copy = this._read = null;
     }
 
     // --- building -----------------------------------------------------------
@@ -143,6 +143,9 @@ export default class LocalTranslatorExtension extends Extension {
         this._copy.connect('activate', () => St.Clipboard.get_default().set_text(
             St.ClipboardType.CLIPBOARD, this._result.text));
         this._popup.addMenuItem(this._copy);
+        this._read = new PopupMenu.PopupImageMenuItem('Read Aloud', 'audio-volume-high-symbolic');
+        this._read.activate = () => this._readAloud(); // keeps the popup open
+        this._popup.addMenuItem(this._read);
         this._popup.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         this._from = new PopupMenu.PopupSubMenuMenuItem('From: automatic');
@@ -267,6 +270,36 @@ export default class LocalTranslatorExtension extends Extension {
         this._run?.cancellable.cancel();
         this._run?.proc?.force_exit();
         this._run = null;
+        this._stopReading();
+    }
+
+    // A second click stops.
+    _readAloud() {
+        if (this._reading) {
+            this._stopReading();
+            return;
+        }
+        try {
+            const proc = Gio.Subprocess.new(
+                ['spd-say', '--wait', '--language', this._run.to, '--', this._result.text],
+                Gio.SubprocessFlags.NONE);
+            this._reading = proc;
+            proc.wait_async(null, () => {
+                if (this._reading === proc)
+                    this._reading = null;
+            });
+        } catch (e) {
+            console.error(`local-translator: ${e.message}`);
+            Main.notifyError('Local Translator', 'To read texts aloud, please install speech-dispatcher.');
+        }
+    }
+
+    _stopReading() {
+        if (!this._reading)
+            return;
+        this._reading = null;
+        // Ending the first spd-say would not silence the speech service.
+        Gio.Subprocess.new(['spd-say', '--cancel'], Gio.SubprocessFlags.NONE);
     }
 
     _translate(text, from, to) {
@@ -276,6 +309,7 @@ export default class LocalTranslatorExtension extends Extension {
         this._target = to;
         this._result.text = 'Translating …';
         this._copy.setSensitive(false);
+        this._read.setSensitive(false);
         this._from.label.text = from === 'auto' ? 'From: automatic' : `From: ${this._name(from)}`;
         this._to.label.text = `To: ${this._name(to)}`;
 
@@ -313,6 +347,7 @@ export default class LocalTranslatorExtension extends Extension {
             const event = JSON.parse(decoder.decode(line));
             switch (event.type) {
             case 'start':
+                run.to = event.to; // can be the alternative language
                 this._from.label.text = `From: ${this._name(event.from)}${from === 'auto' ? ' (detected)' : ''}`;
                 this._to.label.text = `To: ${this._name(event.to)}`;
                 break;
@@ -322,6 +357,7 @@ export default class LocalTranslatorExtension extends Extension {
                 break;
             case 'done':
                 this._copy.setSensitive(true);
+                this._read.setSensitive(true);
                 break;
             case 'error':
                 this._result.text = event.message;
