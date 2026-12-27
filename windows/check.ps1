@@ -17,14 +17,16 @@ Stop-Process $app
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $types = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$dir\LocalTranslator.exe")) # LoadFrom would lock it
-$speak = $types.GetType('Speaker').GetMethod('Speak')
-Assert (-not $speak.Invoke($null, @('x', 'xx'))) 'notices a missing voice'
-try { Assert ($speak.Invoke($null, @('Hello', 'en'))) 'reads aloud' }
-catch [Reflection.TargetInvocationException] {
-    # GitHub's computers have no loudspeaker; any other error is a mistake in the app.
-    if ($_.Exception.InnerException -isnot [Runtime.InteropServices.COMException]) { throw }
-    Write-Host "no sound here: $($_.Exception.InnerException.Message)"
-}
+# GitHub's computers have no loudspeaker, so the app speaks into memory here.
+$speaker = $types.GetType('Speaker')
+$sound = [Activator]::CreateInstance([Type]::GetTypeFromProgID('SAPI.SpMemoryStream'))
+$voice = [Activator]::CreateInstance([Type]::GetTypeFromProgID('SAPI.SpVoice'))
+$voice.AudioOutputStream = $sound
+$speaker.GetField('voice', [Reflection.BindingFlags]'NonPublic,Static').SetValue($null, $voice)
+Assert (-not $speaker.GetMethod('Speak').Invoke($null, @('x', 'xx'))) 'notices a missing voice'
+Assert ($speaker.GetMethod('Speak').Invoke($null, @('Good morning', 'en'))) 'finds an English voice'
+Assert ($voice.WaitUntilDone(20000)) 'finishes reading aloud'
+Assert ($sound.GetData().Length -gt 10000) 'reads aloud'
 $pictures = New-Item -ItemType Directory -Force "$PSScriptRoot\..\screenshots"
 $form = [Activator]::CreateInstance($types.GetType('SetupForm'))
 $form.Show()
