@@ -47,6 +47,11 @@ public final class TranslateActivity extends Activity {
         start();
     }
 
+    @Override protected void onStop() {
+        super.onStop();
+        if (speech != null) speech.stop();
+    }
+
     @Override protected void onDestroy() {
         super.onDestroy();
         if (running != null) running.cancel();

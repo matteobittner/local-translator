@@ -284,9 +284,13 @@ export default class LocalTranslatorExtension extends Extension {
                 ['spd-say', '--wait', '--language', this._run.to, '--', this._result.text],
                 Gio.SubprocessFlags.NONE);
             this._reading = proc;
-            proc.wait_async(null, () => {
-                if (this._reading === proc)
-                    this._reading = null;
+            proc.wait_async(null, (_p, res) => {
+                proc.wait_finish(res);
+                if (this._reading !== proc)
+                    return;
+                this._reading = null;
+                if (!proc.get_successful())
+                    Main.notifyError('Local Translator', 'The text could not be read aloud. Please check that speech-dispatcher works.');
             });
         } catch (e) {
             console.error(`local-translator: ${e.message}`);
